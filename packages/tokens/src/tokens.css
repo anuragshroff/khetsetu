@@ -1,0 +1,118 @@
+/*
+ * KhetSetu design tokens as CSS variables + Tailwind v4 theme.
+ * Source of truth: khetsetu.figcraft (00 · Design System). Keep in sync with index.ts.
+ * Usage (Tailwind v4):  @import "tailwindcss";  @import "<path>/packages/tokens/src/tokens.css";
+ * Dark mode: add class "dark" on <html> (or rely on prefers-color-scheme).
+ */
+:root {
+  --ks-background: #ffffff;
+  --ks-surface: #f6f5f3;
+  --ks-surface-raised: #ffffff;
+  --ks-text: #2c2823;
+  --ks-text-muted: #70675f;
+  --ks-border: #d8d3ce;
+  --ks-primary: #327b35;
+  --ks-primary-hover: #216225;
+  --ks-on-primary: #ffffff;
+  --ks-focus: #4a984c;
+  --ks-secondary: #915b00;
+  --ks-accent: #7e6157;
+  --ks-success: #16a34a;
+  --ks-warning: #d97706;
+  --ks-danger: #dc2626;
+  --ks-info: #2563eb;
+  --ks-success-subtle: #e8f5e9;
+  --ks-on-success-subtle: #1b5e20;
+  --ks-warning-subtle: #fef3e2;
+  --ks-on-warning-subtle: #8a4b00;
+  --ks-info-subtle: #e8f0fe;
+  --ks-on-info-subtle: #1e40af;
+  --ks-danger-subtle: #fdecec;
+  --ks-on-danger-subtle: #b91c1c;
+  --ks-neutral-subtle: #efece9;
+  --ks-primary-subtle: #edf9ed;
+}
+
+.dark {
+  --ks-background: #2c2823;
+  --ks-surface: #423c36;
+  --ks-surface-raised: #58514a;
+  --ks-text: #f6f5f3;
+  --ks-text-muted: #c0b9b1;
+  --ks-border: #58514a;
+  --ks-primary: #6bb26c;
+  --ks-primary-hover: #92cc91;
+  --ks-on-primary: #2c2823;
+  --ks-focus: #6bb26c;
+  --ks-secondary: #d98b00;
+  --ks-accent: #b5978c;
+  --ks-success: #4dca6f;
+  --ks-warning: #ff9f4d;
+  --ks-danger: #ff6257;
+  --ks-info: #588fff;
+  --ks-success-subtle: #173a1c;
+  --ks-on-success-subtle: #a5d6a7;
+  --ks-warning-subtle: #3d2a0a;
+  --ks-on-warning-subtle: #fcd34d;
+  --ks-info-subtle: #172a4a;
+  --ks-on-info-subtle: #93c5fd;
+  --ks-danger-subtle: #4a1717;
+  --ks-on-danger-subtle: #fca5a5;
+  --ks-neutral-subtle: #3a3631;
+  --ks-primary-subtle: #14301a;
+}
+
+@theme inline {
+  --color-background: var(--ks-background);
+  --color-surface: var(--ks-surface);
+  --color-surface-raised: var(--ks-surface-raised);
+  --color-fg: var(--ks-text);
+  --color-muted: var(--ks-text-muted);
+  --color-border: var(--ks-border);
+  --color-primary: var(--ks-primary);
+  --color-primary-hover: var(--ks-primary-hover);
+  --color-on-primary: var(--ks-on-primary);
+  --color-focus: var(--ks-focus);
+  --color-secondary: var(--ks-secondary);
+  --color-accent: var(--ks-accent);
+  --color-success: var(--ks-success);
+  --color-warning: var(--ks-warning);
+  --color-danger: var(--ks-danger);
+  --color-info: var(--ks-info);
+  --color-success-subtle: var(--ks-success-subtle);
+  --color-on-success-subtle: var(--ks-on-success-subtle);
+  --color-warning-subtle: var(--ks-warning-subtle);
+  --color-on-warning-subtle: var(--ks-on-warning-subtle);
+  --color-info-subtle: var(--ks-info-subtle);
+  --color-on-info-subtle: var(--ks-on-info-subtle);
+  --color-danger-subtle: var(--ks-danger-subtle);
+  --color-on-danger-subtle: var(--ks-on-danger-subtle);
+  --color-neutral-subtle: var(--ks-neutral-subtle);
+  --color-primary-subtle: var(--ks-primary-subtle);
+
+  --radius-s: 4px;
+  --radius-m: 8px;
+  --radius-l: 12px;
+
+  --shadow-s: 0 1px 2px rgba(44, 40, 35, 0.06);
+  --shadow-m: 0 2px 8px rgba(44, 40, 35, 0.08);
+  --shadow-l: 0 8px 24px rgba(44, 40, 35, 0.12);
+
+  /* Text styles: display 49/58 · h1 39/46 · h2 31/38 · h3 25/30 · body-lg 20/30 · body 16/24 · body-sm 13/20 · caption 10/16 */
+  --text-display: 49px;
+  --text-display--line-height: 58px;
+  --text-h1: 39px;
+  --text-h1--line-height: 46px;
+  --text-h2: 31px;
+  --text-h2--line-height: 38px;
+  --text-h3: 25px;
+  --text-h3--line-height: 30px;
+  --text-body-lg: 20px;
+  --text-body-lg--line-height: 30px;
+  --text-body: 16px;
+  --text-body--line-height: 24px;
+  --text-body-sm: 13px;
+  --text-body-sm--line-height: 20px;
+  --text-caption: 10px;
+  --text-caption--line-height: 16px;
+}

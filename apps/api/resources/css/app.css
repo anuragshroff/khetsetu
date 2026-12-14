@@ -1,0 +1,186 @@
+@import 'tailwindcss';
+
+@import 'tw-animate-css';
+
+@source '../views';
+@source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme {
+    --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    --font-heading: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    --radius-lg: var(--radius);
+    --radius-md: calc(var(--radius) - 2px);
+    --radius-sm: calc(var(--radius) - 4px);
+
+    --color-background: var(--background);
+    --color-foreground: var(--foreground);
+
+    --color-card: var(--card);
+    --color-card-foreground: var(--card-foreground);
+
+    --color-popover: var(--popover);
+    --color-popover-foreground: var(--popover-foreground);
+
+    --color-primary: var(--primary);
+    --color-primary-foreground: var(--primary-foreground);
+
+    --color-secondary: var(--secondary);
+    --color-secondary-foreground: var(--secondary-foreground);
+
+    --color-muted: var(--muted);
+    --color-muted-foreground: var(--muted-foreground);
+
+    --color-accent: var(--accent);
+    --color-accent-foreground: var(--accent-foreground);
+
+    --color-destructive: var(--destructive);
+    --color-destructive-foreground: var(--destructive-foreground);
+
+    --color-border: var(--border);
+    --color-input: var(--input);
+    --color-ring: var(--ring);
+
+    --color-chart-1: var(--chart-1);
+    --color-chart-2: var(--chart-2);
+    --color-chart-3: var(--chart-3);
+    --color-chart-4: var(--chart-4);
+    --color-chart-5: var(--chart-5);
+
+    --color-sidebar: var(--sidebar);
+    --color-sidebar-foreground: var(--sidebar-foreground);
+    --color-sidebar-primary: var(--sidebar-primary);
+    --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+    --color-sidebar-accent: var(--sidebar-accent);
+    --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+    --color-sidebar-border: var(--sidebar-border);
+    --color-sidebar-ring: var(--sidebar-ring);
+
+    /* KhetSetu status tokens (FigCraft Theme collection) */
+    --color-ks-success: var(--ks-success);
+    --color-ks-success-subtle: var(--ks-success-subtle);
+    --color-ks-on-success-subtle: var(--ks-on-success-subtle);
+    --color-ks-warning-subtle: var(--ks-warning-subtle);
+    --color-ks-on-warning-subtle: var(--ks-on-warning-subtle);
+    --color-ks-info-subtle: var(--ks-info-subtle);
+    --color-ks-on-info-subtle: var(--ks-on-info-subtle);
+    --color-ks-danger-subtle: var(--ks-danger-subtle);
+    --color-ks-on-danger-subtle: var(--ks-on-danger-subtle);
+    --color-ks-neutral-subtle: var(--ks-neutral-subtle);
+    --color-ks-primary-subtle: var(--ks-primary-subtle);
+    --color-ks-surface: var(--ks-surface);
+}
+
+:root {
+    /* KhetSetu Light — from khetsetu.figcraft Theme/Light */
+    --background: #f6f5f3;
+    --foreground: #2c2823;
+    --card: #ffffff;
+    --card-foreground: #2c2823;
+    --popover: #ffffff;
+    --popover-foreground: #2c2823;
+    --primary: #327b35;
+    --primary-foreground: #ffffff;
+    --secondary: #efece9;
+    --secondary-foreground: #2c2823;
+    --muted: #efece9;
+    --muted-foreground: #70675f;
+    --accent: #edf9ed;
+    --accent-foreground: #216225;
+    --destructive: #dc2626;
+    --destructive-foreground: #b91c1c;
+    --border: #d8d3ce;
+    --input: #d8d3ce;
+    --ring: #4a984c;
+    --chart-1: #327b35;
+    --chart-2: #915b00;
+    --chart-3: #7e6157;
+    --chart-4: #2563eb;
+    --chart-5: #d97706;
+    --radius: 0.75rem;
+    --sidebar: #ffffff;
+    --sidebar-foreground: #2c2823;
+    --sidebar-primary: #327b35;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #edf9ed;
+    --sidebar-accent-foreground: #327b35;
+    --sidebar-border: #d8d3ce;
+    --sidebar-ring: #4a984c;
+
+    --ks-surface: #f6f5f3;
+    --ks-success: #16a34a;
+    --ks-success-subtle: #e8f5e9;
+    --ks-on-success-subtle: #1b5e20;
+    --ks-warning-subtle: #fef3e2;
+    --ks-on-warning-subtle: #8a4b00;
+    --ks-info-subtle: #e8f0fe;
+    --ks-on-info-subtle: #1e40af;
+    --ks-danger-subtle: #fdecec;
+    --ks-on-danger-subtle: #b91c1c;
+    --ks-neutral-subtle: #efece9;
+    --ks-primary-subtle: #edf9ed;
+}
+
+.dark {
+    /* KhetSetu Dark */
+    --background: #2c2823;
+    --foreground: #f6f5f3;
+    --card: #423c36;
+    --card-foreground: #f6f5f3;
+    --popover: #423c36;
+    --popover-foreground: #f6f5f3;
+    --primary: #6bb26c;
+    --primary-foreground: #2c2823;
+    --secondary: #3a3631;
+    --secondary-foreground: #f6f5f3;
+    --muted: #3a3631;
+    --muted-foreground: #c0b9b1;
+    --accent: #14301a;
+    --accent-foreground: #92cc91;
+    --destructive: #ff6257;
+    --destructive-foreground: #fca5a5;
+    --border: #58514a;
+    --input: #58514a;
+    --ring: #6bb26c;
+    --chart-1: #6bb26c;
+    --chart-2: #d98b00;
+    --chart-3: #b5978c;
+    --chart-4: #588fff;
+    --chart-5: #ff9f4d;
+    --sidebar: #2c2823;
+    --sidebar-foreground: #f6f5f3;
+    --sidebar-primary: #6bb26c;
+    --sidebar-primary-foreground: #2c2823;
+    --sidebar-accent: #14301a;
+    --sidebar-accent-foreground: #92cc91;
+    --sidebar-border: #58514a;
+    --sidebar-ring: #6bb26c;
+
+    --ks-surface: #423c36;
+    --ks-success: #4dca6f;
+    --ks-success-subtle: #173a1c;
+    --ks-on-success-subtle: #a5d6a7;
+    --ks-warning-subtle: #3d2a0a;
+    --ks-on-warning-subtle: #fcd34d;
+    --ks-info-subtle: #172a4a;
+    --ks-on-info-subtle: #93c5fd;
+    --ks-danger-subtle: #4a1717;
+    --ks-on-danger-subtle: #fca5a5;
+    --ks-neutral-subtle: #3a3631;
+    --ks-primary-subtle: #14301a;
+}
+
+@layer base {
+    * {
+        @apply border-border outline-ring/50;
+    }
+
+    body {
+        @apply bg-background text-foreground;
+    }
+}
+
+.num { font-variant-numeric: tabular-nums; }

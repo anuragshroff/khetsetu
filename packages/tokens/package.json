@@ -1,0 +1,12 @@
+{
+  "name": "@khetsetu/tokens",
+  "version": "0.1.0",
+  "private": true,
+  "description": "KhetSetu design tokens, generated from the FigCraft design system (00 · Design System).",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./css": "./src/tokens.css"
+  }
+}

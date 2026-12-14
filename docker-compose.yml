@@ -1,0 +1,27 @@
+# Local development services for KhetSetu (PRD §22.1). Apps run on the host:
+#   apps/api (Laravel + admin)  -> http://localhost:8000
+#   apps/web (Next.js portals)  -> http://localhost:3000
+#   apps/mobile (Expo)          -> Expo dev server
+services:
+  postgres:
+    image: postgis/postgis:17-3.5
+    environment:
+      POSTGRES_DB: khetsetu
+      POSTGRES_USER: khetsetu
+      POSTGRES_PASSWORD: khetsetu
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U khetsetu -d khetsetu"]
+      interval: 5s
+      retries: 10
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6380:6379"
+
+volumes:
+  pgdata:
