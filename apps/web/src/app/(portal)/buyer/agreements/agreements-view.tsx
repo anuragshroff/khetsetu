@@ -1,8 +1,10 @@
 "use client";
 
 // B9 · Agreement preview
+import { ChevronRight, FileCheck2 } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Card, Empty, ErrorNote, Loading, Modal, PageHeader, StatusBadge, Table, Td, Tr } from "@/components/ui";
+import { useState } from "react";
+import { Card, CropThumb, Empty, ErrorNote, Loading, Modal, PageHeader, SearchInput, StatusBadge, Table, Td, Tr } from "@/components/ui";
 import { useKs } from "@/lib/api";
 import { fmtDate, fmtDateTime, formatINR, formatKg } from "@/lib/format";
 import type { AgreementDoc, AgreementRow } from "@/lib/types";
@@ -67,23 +69,54 @@ export function AgreementsView() {
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const [search, setSearch] = useState("");
   const open = params.get("ref");
+  const query = search.trim().toLowerCase();
+  const rows = (q.data ?? []).filter((a) => !query || `${a.reference} ${a.crop} ${a.demand ?? ""}`.toLowerCase().includes(query));
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Agreements" subtitle="One agreement per pool, signed by you and every farmer in it." />
+      <PageHeader
+        title="Agreements"
+        subtitle="One agreement per pool, signed by you and every farmer in it."
+        actions={<SearchInput value={search} onChange={setSearch} placeholder="Search agreements, crops..." />}
+      />
       <Card className="overflow-hidden">
-        {q.isPending ? <Loading /> : q.isError ? <ErrorNote error={q.error} className="m-5" /> : q.data.length === 0 ? (
-          <Empty title="No agreements yet" body="An agreement is created when you confirm a pool." />
+        <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
+          <h2 className="flex items-center gap-2 font-heading text-h3 font-semibold tracking-tight text-fg">
+            <FileCheck2 size={18} strokeWidth={1.75} className="text-primary" />
+            Supply agreements
+          </h2>
+        </div>
+        {q.isPending ? <Loading /> : q.isError ? <ErrorNote error={q.error} className="m-5" /> : rows.length === 0 ? (
+          <Empty title={q.data.length === 0 ? "No agreements yet" : "No matching agreements"} body={q.data.length === 0 ? "An agreement is created when you confirm a pool." : "Try clearing your search."} />
         ) : (
-          <Table head={["Agreement", "Goods", "Price", "Signatures", "Status"]}>
-            {q.data.map((a) => (
-              <Tr key={a.reference} className="cursor-pointer hover:bg-surface" onClick={() => router.replace(`${pathname}?ref=${a.reference}`)}>
-                <Td><p className="font-mono">{a.reference}</p><p className="text-caption text-muted">{a.demand}</p></Td>
-                <Td>{a.crop} · {formatKg(a.kg)}<span className="block text-caption text-muted">{a.farmers} farmers</span></Td>
-                <Td className="num font-mono">{formatINR(a.unit_price, 2)}/kg</Td>
-                <Td className="num">{a.signatures.signed} of {a.signatures.total}</Td>
-                <Td><StatusBadge value={a.status} /></Td>
+          <Table head={["Agreement", "Goods", "Price", "Signatures", "Status", ""]}>
+            {rows.map((a) => (
+              <Tr
+                key={a.reference}
+                className="group/row cursor-pointer transition-colors duration-150 hover:bg-primary-subtle/45"
+                onClick={() => router.replace(`${pathname}?ref=${a.reference}`)}
+              >
+                <Td>
+                  <p className="font-mono font-medium text-fg transition-colors duration-150 group-hover/row:text-primary">{a.reference}</p>
+                  <p className="text-caption text-muted">{a.demand}</p>
+                </Td>
+                <Td>
+                  <div className="flex items-center gap-3">
+                    <CropThumb name={a.crop} />
+                    <div>
+                      <p className="font-medium text-fg">{a.crop} · {formatKg(a.kg)}</p>
+                      <span className="block text-caption text-muted">{a.farmers} farmers</span>
+                    </div>
+                  </div>
+                </Td>
+                <Td className="num font-mono font-medium text-fg">{formatINR(a.unit_price, 2)}/kg</Td>
+                <Td className="num text-muted">{a.signatures.signed} of {a.signatures.total}</Td>
+                <Td><StatusBadge value={a.status} dot /></Td>
+                <Td className="text-right text-muted">
+                  <ChevronRight size={16} className="inline transition-transform duration-150 group-hover/row:translate-x-0.5 group-hover/row:text-primary" />
+                </Td>
               </Tr>
             ))}
           </Table>

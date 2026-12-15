@@ -1,10 +1,11 @@
 "use client";
 
 // B11 · Orders
+import { Download, Package } from "lucide-react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Button, Card, Chip, Empty, ErrorNote, Field, Input, Loading, Notice, PageHeader, Select, StatusBadge, Table, Td, Textarea, Tr } from "@/components/ui";
+import { Avatar, Button, Card, CropThumb, Empty, ErrorNote, Field, Input, Loading, Notice, PageHeader, SearchInput, Select, StatusBadge, Table, Td, Textarea, Tr, UnderlineTabs, initialsOf } from "@/components/ui";
 import { useKs, useKsMutation } from "@/lib/api";
 import { cn, fmtDate, fmtDateTime, formatINR, formatKg } from "@/lib/format";
 import type { Order } from "@/lib/types";
@@ -79,9 +80,34 @@ function ReceivePanel({ order, onDone }: { order: Order; onDone: (msg: string) =
   );
 }
 
+function csvCell(value: string | number | null | undefined) {
+  const s = String(value ?? "");
+  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+}
+
+function exportOrdersCsv(rows: Order[]) {
+  const header = ["Order", "Crop", "Grade", "Farmer", "Village", "Quantity (kg)", "Weighed (kg)", "Amount", "Delivered", "Status"];
+  const lines = [
+    header.join(","),
+    ...rows.map((o) =>
+      [o.number, o.crop, o.grade ?? "", o.farmer.name, o.farmer.village ?? "", o.quantity_kg, o.weighed_kg ?? "", o.amount, o.delivered_at ?? "", o.status]
+        .map(csvCell)
+        .join(","),
+    ),
+  ];
+  const blob = new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "orders.csv";
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
 export function OrdersView() {
   const q = useKs<Order[]>("buyer/orders");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
+  const [search, setSearch] = useState("");
   const [selected, setSelected] = useState<string | null>(useSearchParams().get("order"));
   const [notice, setNotice] = useState<string | null>(null);
   const confirm = useKsMutation<string>((n) => ({ path: `buyer/orders/${n}/confirm` }), { invalidate: ["buyer"], onSuccess: (_d, m) => setNotice(m ?? "Order confirmed.") });
@@ -89,31 +115,75 @@ export function OrdersView() {
   if (q.isPending) return <Loading />;
   if (q.isError) return <ErrorNote error={q.error} />;
 
-  const rows = q.data.filter(TABS.find((t) => t.key === tab)!.test);
+  const query = search.trim().toLowerCase();
+  const searched = q.data.filter((o) =>
+    !query || `${o.number} ${o.crop} ${o.farmer.name} ${o.farmer.village ?? ""} ${o.demand ?? ""}`.toLowerCase().includes(query),
+  );
+  const rows = searched.filter(TABS.find((t) => t.key === tab)!.test);
   const order = q.data.find((o) => o.number === selected) ?? rows.find(needsAction) ?? rows[0] ?? null;
 
   return (
     <div className="space-y-6">
-      <PageHeader title="Orders" subtitle="One order per farmer. Confirm receipt after weighing to release their payment." />
-      <div className="flex gap-2">
-        {TABS.map((t) => (
-          <Chip key={t.key} active={tab === t.key} onClick={() => setTab(t.key)}>{t.label} <span className="num text-muted">{q.data.filter(t.test).length}</span></Chip>
-        ))}
-      </div>
+      <PageHeader
+        title="Orders"
+        subtitle="One order per farmer. Confirm receipt after weighing to release their payment."
+        actions={
+          <div className="flex flex-wrap items-center gap-2.5">
+            <SearchInput value={search} onChange={setSearch} placeholder="Search orders, farmers, crops..." />
+            <Button variant="secondary" onClick={() => exportOrdersCsv(rows)} disabled={rows.length === 0}>
+              <Download size={15} /> Export CSV
+            </Button>
+          </div>
+        }
+      />
       {notice ? <Notice>{notice}</Notice> : null}
       <ErrorNote error={confirm.error} />
       <div className="grid gap-6 xl:grid-cols-[1fr_360px]">
         <Card className="overflow-hidden">
+          <div className="flex items-center justify-between gap-3 px-5 pt-5 pb-3">
+            <h2 className="flex items-center gap-2 font-heading text-h3 font-semibold tracking-tight text-fg">
+              <Package size={18} strokeWidth={1.75} className="text-primary" />
+              Farmer orders
+            </h2>
+          </div>
+          <UnderlineTabs
+            value={tab}
+            onChange={setTab}
+            items={TABS.map((t) => ({ id: t.key, label: `${t.label} (${searched.filter(t.test).length})` }))}
+          />
           {rows.length === 0 ? <Empty title="No orders here" body="Orders appear when farmers accept your offers." /> : (
             <Table head={["Order", "Farmer", "Quantity", "Amount", "Delivered", "Status"]}>
               {rows.map((o) => (
-                <Tr key={o.id} onClick={() => setSelected(o.number)} className={cn("cursor-pointer hover:bg-surface", order?.number === o.number && "bg-primary-subtle/60")}>
-                  <Td><p className="font-mono">{o.number}</p><p className="text-caption text-muted">{o.crop}{o.grade ? ` · ${o.grade}` : ""} · {o.demand}</p></Td>
-                  <Td><p>{o.farmer.name}</p><p className="text-caption text-muted">{o.farmer.village}</p></Td>
-                  <Td className="num font-mono">{formatKg(o.weighed_kg ?? o.quantity_kg)}</Td>
-                  <Td className="num font-mono">{formatINR(o.amount)}</Td>
-                  <Td>{fmtDate(o.delivered_at)}</Td>
-                  <Td><StatusBadge value={o.status} /></Td>
+                <Tr
+                  key={o.id}
+                  onClick={() => setSelected(o.number)}
+                  className={cn(
+                    "group/row cursor-pointer transition-colors duration-150 hover:bg-primary-subtle/45",
+                    order?.number === o.number && "bg-primary-subtle/65",
+                  )}
+                >
+                  <Td>
+                    <div className="flex items-center gap-3">
+                      <CropThumb name={o.crop} />
+                      <div>
+                        <p className="font-mono font-medium text-fg transition-colors duration-150 group-hover/row:text-primary">{o.number}</p>
+                        <p className="text-caption text-muted">{o.crop}{o.grade ? ` · ${o.grade}` : ""}{o.demand ? ` · ${o.demand}` : ""}</p>
+                      </div>
+                    </div>
+                  </Td>
+                  <Td>
+                    <div className="flex items-center gap-2.5">
+                      <Avatar initials={initialsOf(o.farmer.name)} className="size-8" />
+                      <div>
+                        <p className="font-medium text-fg">{o.farmer.name}</p>
+                        <p className="text-caption text-muted">{o.farmer.village}</p>
+                      </div>
+                    </div>
+                  </Td>
+                  <Td className="num font-mono font-medium text-fg">{formatKg(o.weighed_kg ?? o.quantity_kg)}</Td>
+                  <Td className="num font-mono font-medium text-fg">{formatINR(o.amount)}</Td>
+                  <Td className="text-muted">{fmtDate(o.delivered_at)}</Td>
+                  <Td><StatusBadge value={o.status} dot /></Td>
                 </Tr>
               ))}
             </Table>
@@ -122,28 +192,31 @@ export function OrdersView() {
 
         {order ? (
           <Card className="h-fit space-y-5 p-5">
-            <div className="flex items-start justify-between">
-              <div>
-                <p className="font-mono text-body-sm">{order.number}</p>
-                <h2 className="font-heading text-h3">{order.farmer.name}</h2>
-                <p className="text-caption text-muted">{order.crop} · {order.farmer.village}</p>
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                <CropThumb name={order.crop} className="size-10" />
+                <div>
+                  <p className="font-mono text-caption text-muted">{order.number}</p>
+                  <h2 className="font-heading text-h3 font-semibold tracking-tight text-fg">{order.farmer.name}</h2>
+                  <p className="text-caption text-muted">{order.crop} · {order.farmer.village}</p>
+                </div>
               </div>
-              <StatusBadge value={order.status} />
+              <StatusBadge value={order.status} dot />
             </div>
-            <dl className="grid grid-cols-2 gap-3 text-body-sm">
-              <div><dt className="text-caption text-muted">Booked</dt><dd className="num font-mono">{formatKg(order.quantity_kg)}</dd></div>
-              <div><dt className="text-caption text-muted">Weighed</dt><dd className="num font-mono">{order.weighed_kg !== null ? formatKg(order.weighed_kg) : "—"}</dd></div>
-              <div><dt className="text-caption text-muted">Price</dt><dd className="num font-mono">{formatINR(order.price_per_kg, 2)}/kg</dd></div>
+            <dl className="grid grid-cols-2 gap-3 rounded-xl border border-border/70 bg-surface/60 p-3.5 text-body-sm">
+              <div><dt className="text-caption text-muted">Booked</dt><dd className="num font-mono font-medium">{formatKg(order.quantity_kg)}</dd></div>
+              <div><dt className="text-caption text-muted">Weighed</dt><dd className="num font-mono font-medium">{order.weighed_kg !== null ? formatKg(order.weighed_kg) : "—"}</dd></div>
+              <div><dt className="text-caption text-muted">Price</dt><dd className="num font-mono font-medium">{formatINR(order.price_per_kg, 2)}/kg</dd></div>
               <div><dt className="text-caption text-muted">Picked up</dt><dd>{fmtDateTime(order.picked_up_at)}</dd></div>
-              {order.rejected_kg ? <div><dt className="text-caption text-muted">Rejected</dt><dd className="num font-mono">{formatKg(order.rejected_kg)}</dd></div> : null}
-              {order.payout_status ? <div><dt className="text-caption text-muted">Farmer payment</dt><dd><StatusBadge value={order.payout_status} /></dd></div> : null}
+              {order.rejected_kg ? <div><dt className="text-caption text-muted">Rejected</dt><dd className="num font-mono font-medium">{formatKg(order.rejected_kg)}</dd></div> : null}
+              {order.payout_status ? <div><dt className="text-caption text-muted">Farmer payment</dt><dd className="mt-0.5"><StatusBadge value={order.payout_status} dot /></dd></div> : null}
             </dl>
             {order.status === "delivered" ? (
               <ReceivePanel key={order.number} order={order} onDone={(m) => setNotice(m)} />
             ) : order.status === "pending_confirmation" ? (
               <Button className="w-full" disabled={confirm.isPending} onClick={() => { setNotice(null); confirm.mutate(order.number); }}>Confirm order</Button>
             ) : order.shipment ? (
-              <Link href={`/buyer/shipments?shipment=${order.shipment}`} className="block text-body-sm text-primary">Track {order.shipment}</Link>
+              <Link href={`/buyer/shipments?shipment=${order.shipment}`} className="block text-body-sm font-medium text-primary hover:underline">Track {order.shipment}</Link>
             ) : null}
           </Card>
         ) : null}

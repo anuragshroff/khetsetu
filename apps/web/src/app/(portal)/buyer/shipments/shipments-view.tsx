@@ -1,10 +1,10 @@
 "use client";
 
 // B5 · Shipment tracking
-import { Phone, Truck } from "lucide-react";
+import { CalendarClock, Phone, Truck, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Badge, Button, Card, CardHeader, Empty, ErrorNote, Loading, PageHeader, StatusBadge, Table, Td, Tr } from "@/components/ui";
+import { Badge, Button, Card, CropThumb, Empty, ErrorNote, Loading, PageHeader, StatusBadge, Table, Td, Tr } from "@/components/ui";
 import { useKs } from "@/lib/api";
 import { cn, fmtDate, fmtDateTime, formatINR, formatKg } from "@/lib/format";
 import type { Shipment, ShipmentDetail } from "@/lib/types";
@@ -52,15 +52,21 @@ function Detail({ number }: { number: string }) {
           </Card>
         ) : <Route s={s} />}
         <Card className="overflow-hidden">
-          <CardHeader title="Farmers on this truck" subtitle={`${s.crates} crates · cost split by weight`} />
+          <div className="px-5 pt-5 pb-3">
+            <h2 className="flex items-center gap-2 font-heading text-h3 font-semibold tracking-tight text-fg">
+              <Users size={18} strokeWidth={1.75} className="text-primary" />
+              Farmers on this truck
+            </h2>
+            <p className="mt-1 text-caption text-muted">{s.crates} crates · cost split by weight</p>
+          </div>
           <Table head={["Farmer", "Booked", "Weighed", "Picked up", "Transport share"]}>
             {s.members.map((m) => (
-              <Tr key={m.farmer}>
-                <Td>{m.farmer}<span className="block text-caption text-muted">{m.village}</span></Td>
-                <Td className="num font-mono">{formatKg(m.booked_kg)}</Td>
+              <Tr key={m.farmer} className="group/row transition-colors duration-150 hover:bg-primary-subtle/40">
+                <Td><span className="font-medium text-fg transition-colors group-hover/row:text-primary">{m.farmer}</span><span className="block text-caption text-muted">{m.village}</span></Td>
+                <Td className="num font-mono font-medium">{formatKg(m.booked_kg)}</Td>
                 <Td className="num font-mono">{m.weighed_kg !== null ? formatKg(m.weighed_kg) : "—"}</Td>
-                <Td>{fmtTime(m.picked_up_at)}</Td>
-                <Td className="num font-mono">{m.transport_share !== null ? formatINR(m.transport_share) : "—"}</Td>
+                <Td className="text-muted">{fmtTime(m.picked_up_at)}</Td>
+                <Td className="num font-mono font-medium">{m.transport_share !== null ? formatINR(m.transport_share) : "—"}</Td>
               </Tr>
             ))}
           </Table>
@@ -68,29 +74,38 @@ function Detail({ number }: { number: string }) {
       </div>
       <div className="space-y-4">
         <Card className="space-y-3 p-5">
-          <div className="flex items-center justify-between"><h2 className="font-heading text-h3">{s.number}</h2><StatusBadge value={s.status} /></div>
-          <p className="text-body-sm">{s.crop} · {formatKg(s.kg)} · {s.farmers} farmers</p>
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="flex items-center gap-2 font-heading text-h3 font-semibold tracking-tight text-fg">
+              <Truck size={18} strokeWidth={1.75} className="text-primary" />
+              {s.number}
+            </h2>
+            <StatusBadge value={s.status} dot />
+          </div>
+          <p className="text-body-sm text-fg">{s.crop} · {formatKg(s.kg)} · {s.farmers} farmers</p>
           {s.vehicle ? (
-            <div className="flex items-center gap-3 rounded-m bg-surface p-3">
-              <Truck size={20} strokeWidth={1.5} />
+            <div className="flex items-center gap-3 rounded-xl border border-border/70 bg-surface/60 p-3">
+              <Truck size={20} strokeWidth={1.5} className="text-primary" />
               <div className="flex-1 text-body-sm">
-                <p className="font-mono">{s.vehicle.registration}</p>
+                <p className="font-mono font-medium">{s.vehicle.registration}</p>
                 <p className="text-caption text-muted">{s.provider} · {s.vehicle.type.toUpperCase()} · {formatKg(s.vehicle.capacity_kg)}</p>
               </div>
-              {s.provider_phone ? <a href={`tel:${s.provider_phone}`} className="rounded-m p-2 text-primary hover:bg-primary-subtle" aria-label="Call transporter"><Phone size={18} /></a> : null}
+              {s.provider_phone ? <a href={`tel:${s.provider_phone}`} className="rounded-lg p-2 text-primary transition-colors hover:bg-primary-subtle" aria-label="Call transporter"><Phone size={18} /></a> : null}
             </div>
           ) : null}
-          {s.transport_cost !== null ? <p className="flex justify-between text-body-sm"><span className="text-muted">Truck cost</span><span className="num font-mono">{formatINR(s.transport_cost)}</span></p> : null}
-          {s.distance_km ? <p className="flex justify-between text-body-sm"><span className="text-muted">Distance</span><span className="num font-mono">{Math.round(s.distance_km)} km</span></p> : null}
+          {s.transport_cost !== null ? <p className="flex justify-between text-body-sm"><span className="text-muted">Truck cost</span><span className="num font-mono font-medium">{formatINR(s.transport_cost)}</span></p> : null}
+          {s.distance_km ? <p className="flex justify-between text-body-sm"><span className="text-muted">Distance</span><span className="num font-mono font-medium">{Math.round(s.distance_km)} km</span></p> : null}
         </Card>
         <Card className="p-5">
-          <h2 className="font-heading text-h3">Journey</h2>
+          <h2 className="flex items-center gap-2 font-heading text-h3 font-semibold tracking-tight text-fg">
+            <CalendarClock size={18} strokeWidth={1.75} className="text-primary" />
+            Journey
+          </h2>
           {s.events.length === 0 ? <p className="mt-3 text-body-sm text-muted">Nothing yet.</p> : (
             <ol className="mt-4 space-y-4 border-l-2 border-border pl-5">
               {s.events.map((e, i) => (
                 <li key={i} className="relative">
                   <span className="absolute -left-[27px] top-1 size-3 rounded-full bg-primary" />
-                  <p className="text-body-sm">{EVENT_LABEL[e.type] ?? e.type}</p>
+                  <p className="text-body-sm font-medium text-fg">{EVENT_LABEL[e.type] ?? e.type}</p>
                   <p className="text-caption text-muted">{fmtDateTime(e.at)}{e.note ? ` · ${e.note}` : ""}</p>
                 </li>
               ))}
@@ -120,12 +135,27 @@ export function ShipmentsView() {
       <PageHeader title="Shipments" subtitle="One shared truck per pool, tracked from the hub to your DC." />
       {list.data.length === 0 ? <Card><Empty title="No shipments yet" body="A shipment is created when you confirm a pool." /></Card> : (
         <>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2.5">
             {list.data.map((s) => (
-              <button key={s.number} type="button" onClick={() => router.replace(`${pathname}?shipment=${s.number}`)}
-                className={cn("rounded-l border px-4 py-2.5 text-left", s.number === active ? "border-primary bg-primary-subtle/50" : "border-border bg-surface-raised hover:bg-surface")}>
-                <p className="flex items-center gap-2 font-mono text-body-sm">{s.number} {s.status === "delivered" ? <Badge tone="success">Delivered</Badge> : <StatusBadge value={s.status} />}</p>
-                <p className="text-caption text-muted">{s.crop} · {formatKg(s.kg)} · {fmtDate(s.pickup_at)}</p>
+              <button
+                key={s.number}
+                type="button"
+                onClick={() => router.replace(`${pathname}?shipment=${s.number}`)}
+                className={cn(
+                  "group flex items-center gap-3 rounded-xl border px-4 py-3 text-left transition-all duration-200",
+                  s.number === active
+                    ? "border-primary bg-primary-subtle/50 shadow-xs"
+                    : "border-border bg-surface-raised hover:-translate-y-0.5 hover:border-primary/35 hover:bg-surface/70 hover:shadow-xs",
+                )}
+              >
+                <CropThumb name={s.crop} className="transition-transform duration-150 group-hover:scale-105" />
+                <div>
+                  <p className="flex items-center gap-2 font-mono text-body-sm font-medium text-fg">
+                    {s.number}
+                    {s.status === "delivered" ? <Badge tone="success" dot>Delivered</Badge> : <StatusBadge value={s.status} dot />}
+                  </p>
+                  <p className="mt-0.5 text-caption text-muted">{s.crop} · {formatKg(s.kg)} · {fmtDate(s.pickup_at)}</p>
+                </div>
               </button>
             ))}
           </div>
