@@ -1,11 +1,11 @@
 "use client";
 
 // B4 · Transport quotes & agreement
-import { CheckCircle2, Circle, Star } from "lucide-react";
+import { BadgeIndianRupee, CheckCircle2, Circle, FileCheck2, Star } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
-import { Avatar, Badge, Button, Card, CardHeader, Empty, ErrorNote, Loading, Notice, PageHeader, Select, initialsOf } from "@/components/ui";
+import { Avatar, Badge, Button, Card, Empty, ErrorNote, Loading, Notice, PageHeader, Select, initialsOf } from "@/components/ui";
 import { useKs, useKsMutation } from "@/lib/api";
 import { cn, fmtDate, fmtDateTime, formatINR, formatKg } from "@/lib/format";
 import type { Quotes, Shipment } from "@/lib/types";
@@ -60,7 +60,13 @@ export function TransportView() {
 
       <div className="grid gap-6 xl:grid-cols-[1fr_380px]">
         <Card className="overflow-hidden">
-          <CardHeader title="Quotes" subtitle={s.quotes.length ? "Pick one truck for the whole pool. The cost is split by weight." : undefined} />
+          <div className="px-5 pt-5 pb-3">
+            <h2 className="flex items-center gap-2 font-heading text-h3 font-semibold tracking-tight text-fg">
+              <BadgeIndianRupee size={18} strokeWidth={1.75} className="text-primary" />
+              Quotes
+            </h2>
+            {s.quotes.length ? <p className="mt-1 text-caption text-muted">Pick one truck for the whole pool. The cost is split by weight.</p> : null}
+          </div>
           {s.quotes.length === 0 ? (
             <Empty title="Waiting for quotes" body="Transporters near the hub have been notified. Quotes usually arrive within a few hours." />
           ) : (
@@ -75,14 +81,19 @@ export function TransportView() {
                     aria-checked={on}
                     disabled={!bookable || !x.fits}
                     onClick={() => setPicked(x.id)}
-                    className={cn("flex w-full items-center gap-4 rounded-l border p-4 text-left disabled:opacity-60", on ? "border-primary bg-primary-subtle/50" : "border-border hover:bg-surface")}
+                    className={cn(
+                      "group flex w-full items-center gap-4 rounded-xl border p-4 text-left transition-all duration-200 disabled:opacity-60",
+                      on
+                        ? "border-primary bg-primary-subtle/50 shadow-xs"
+                        : "border-border/80 bg-surface-raised hover:-translate-y-0.5 hover:border-primary/35 hover:bg-surface/60 hover:shadow-xs",
+                    )}
                   >
-                    <Avatar initials={initialsOf(x.provider)} />
+                    <Avatar initials={initialsOf(x.provider)} className="transition-transform duration-150 group-hover:scale-105" />
                     <div className="flex-1">
-                      <p className="flex flex-wrap items-center gap-2 text-body-sm">
+                      <p className="flex flex-wrap items-center gap-2 text-body-sm font-medium text-fg transition-colors group-hover:text-primary">
                         {x.provider}
-                        {x.recommended ? <Badge tone="success">Recommended</Badge> : null}
-                        {!x.fits ? <Badge tone="danger">Too small</Badge> : null}
+                        {x.recommended ? <Badge tone="success" dot>Recommended</Badge> : null}
+                        {!x.fits ? <Badge tone="danger" dot>Too small</Badge> : null}
                       </p>
                       <p className="text-caption text-muted">
                         {x.vehicle ? `${x.vehicle.registration} · ${x.vehicle.type.toUpperCase()} · ${formatKg(x.vehicle.capacity_kg)}` : "Vehicle TBC"}
@@ -91,7 +102,7 @@ export function TransportView() {
                       <p className="text-caption text-muted">Pickup {fmtDateTime(x.pickup_at)}{x.valid_until ? ` · valid until ${fmtDate(x.valid_until)}` : ""}{x.notes ? ` · ${x.notes}` : ""}</p>
                     </div>
                     <div className="text-right">
-                      <p className="num font-heading text-h3">{formatINR(x.amount)}</p>
+                      <p className="num font-heading text-h3 font-semibold text-fg">{formatINR(x.amount)}</p>
                       {x.per_kg ? <p className="num text-caption text-muted">{formatINR(x.per_kg, 2)}/kg</p> : null}
                     </div>
                   </button>
@@ -103,27 +114,30 @@ export function TransportView() {
 
         <Card className="h-fit space-y-5 p-5">
           <div>
-            <h2 className="font-heading text-h3">Agreement</h2>
-            {s.agreement ? <p className="text-caption text-muted">{s.agreement.reference} · {formatINR(s.agreement.unit_price, 2)}/kg · {s.agreement.terms.payment ?? ""}</p> : null}
+            <h2 className="flex items-center gap-2 font-heading text-h3 font-semibold tracking-tight text-fg">
+              <FileCheck2 size={18} strokeWidth={1.75} className="text-primary" />
+              Agreement
+            </h2>
+            {s.agreement ? <p className="mt-1 text-caption text-muted">{s.agreement.reference} · {formatINR(s.agreement.unit_price, 2)}/kg · {s.agreement.terms.payment ?? ""}</p> : null}
           </div>
           {s.agreement ? (
-            <ul className="space-y-3">
+            <ul className="space-y-2.5">
               {s.agreement.parties.map((p) => (
-                <li key={`${p.role}-${p.name}`} className="flex items-center gap-3 text-body-sm">
-                  {p.signed_at ? <CheckCircle2 size={18} className="text-success" /> : <Circle size={18} className="text-muted" />}
-                  <span className="flex-1">{p.name}{p.me ? " (you)" : ""}<span className="block text-caption text-muted">{p.role === "buyer" ? "Buyer" : "Farmer"} · {formatKg(p.kg)}</span></span>
+                <li key={`${p.role}-${p.name}`} className="flex items-center gap-3 rounded-xl border border-border/70 bg-surface/50 p-2.5 text-body-sm transition-colors hover:border-primary/30 hover:bg-surface">
+                  {p.signed_at ? <CheckCircle2 size={18} className="shrink-0 text-success" /> : <Circle size={18} className="shrink-0 text-muted" />}
+                  <span className="flex-1 font-medium text-fg">{p.name}{p.me ? " (you)" : ""}<span className="block text-caption font-normal text-muted">{p.role === "buyer" ? "Buyer" : "Farmer"} · {formatKg(p.kg)}</span></span>
                   <span className="text-caption text-muted">{p.signed_at ? `Signed ${fmtDate(p.signed_at)}` : "Not signed"}</span>
                 </li>
               ))}
             </ul>
           ) : <p className="text-body-sm text-muted">The agreement is created when the pool is confirmed.</p>}
           {choice ? (
-            <div className="rounded-m bg-surface p-4 text-body-sm">
-              <p className="flex justify-between"><span className="text-muted">Truck ({choice.provider})</span><span className="num font-mono">{formatINR(choice.amount)}</span></p>
+            <div className="rounded-xl border border-border/70 bg-surface/60 p-4 text-body-sm">
+              <p className="flex justify-between"><span className="text-muted">Truck ({choice.provider})</span><span className="num font-mono font-medium">{formatINR(choice.amount)}</span></p>
               <p className="mt-1 text-caption text-muted">Split across {s.farmers} farmers by weight, deducted from their payout.</p>
             </div>
           ) : null}
-          {s.agreement ? <Link href={`/buyer/agreements?ref=${s.agreement.reference}`} className="block text-body-sm text-primary">Preview agreement</Link> : null}
+          {s.agreement ? <Link href={`/buyer/agreements?ref=${s.agreement.reference}`} className="block text-body-sm font-medium text-primary hover:underline">Preview agreement</Link> : null}
           <Button className="w-full" disabled={!bookable || !choice || book.isPending || !!booked} onClick={() => choice && book.mutate(choice.id)}>
             {!bookable ? "Transport booked" : book.isPending ? "Booking…" : choice ? `Sign & book ${choice.provider}` : "Choose a quote"}
           </Button>

@@ -1,19 +1,20 @@
+import { Search, Sprout, X } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { cn, status } from "@/lib/format";
 
 export function Card({ className, ...p }: ComponentProps<"div">) {
-  return <div className={cn("rounded-xl border border-border bg-surface-raised shadow-[0_1px_3px_rgba(15,38,24,0.04)]", className)} {...p} />;
+  return <div className={cn("rounded-xl border border-border bg-surface-raised shadow-[0_1px_3px_rgba(15,38,24,0.04)] transition-shadow duration-200 hover:shadow-[0_6px_18px_rgba(15,38,24,0.06)]", className)} {...p} />;
 }
 
 export function Button({ variant = "primary", className, ...p }: ComponentProps<"button"> & { variant?: "primary" | "secondary" | "icon" }) {
   const styles = {
-    primary: "bg-primary text-on-primary hover:bg-primary-hover px-5 shadow-xs",
-    secondary: "border border-border bg-surface-raised hover:bg-surface px-5",
-    icon: "border border-border bg-surface-raised hover:bg-surface w-11",
+    primary: "bg-primary text-on-primary hover:bg-primary-hover hover:shadow-sm px-5 shadow-xs",
+    secondary: "border border-border bg-surface-raised hover:border-primary/30 hover:bg-surface px-5",
+    icon: "border border-border bg-surface-raised hover:border-primary/30 hover:bg-surface w-11",
   }[variant];
   return (
     <button
-      className={cn("inline-flex h-10 items-center justify-center gap-2 rounded-lg text-body-sm font-medium transition-colors outline-focus focus-visible:outline-2", styles, className)}
+      className={cn("inline-flex h-10 items-center justify-center gap-2 rounded-lg text-body-sm font-medium transition-all duration-150 hover:-translate-y-px active:translate-y-0 outline-focus focus-visible:outline-2", styles, className)}
       {...p}
     />
   );
@@ -27,8 +28,20 @@ const badgeTones: Record<BadgeTone, string> = {
   danger: "bg-danger-subtle text-on-danger-subtle",
   neutral: "bg-neutral-subtle text-fg",
 };
-export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
-  return <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium leading-none", badgeTones[tone])}>{children}</span>;
+const badgeDots: Record<BadgeTone, string> = {
+  success: "bg-success",
+  warning: "bg-warning",
+  info: "bg-info",
+  danger: "bg-danger",
+  neutral: "bg-muted",
+};
+export function Badge({ tone, dot = false, className, children }: { tone: BadgeTone; dot?: boolean; className?: string; children: ReactNode }) {
+  return (
+    <span className={cn("inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium leading-none", badgeTones[tone], className)}>
+      {dot ? <span className={cn("size-1.5 shrink-0 rounded-full", badgeDots[tone])} /> : null}
+      {children}
+    </span>
+  );
 }
 
 export function Progress({ value }: { value: number }) {
@@ -42,22 +55,62 @@ export function Progress({ value }: { value: number }) {
   );
 }
 
-export function StatCard({ label, value, note, trend, icon }: { label: string; value: string; note: string; trend?: "up" | "down"; icon?: ReactNode }) {
+export function StatCard({
+  label,
+  value,
+  note,
+  trend,
+  icon,
+  progress,
+  valueClassName,
+  notePill,
+  footer,
+}: {
+  label: string;
+  value: ReactNode;
+  note: string;
+  trend?: "up" | "down";
+  icon?: ReactNode;
+  progress?: number;
+  valueClassName?: string;
+  notePill?: boolean;
+  footer?: ReactNode;
+}) {
   return (
-    <Card className="p-5">
-      <div className="flex items-start justify-between gap-3">
-        <p className="text-body-sm font-medium text-muted">{label}</p>
-        {icon ? <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary">{icon}</span> : null}
+    <Card className="group flex flex-col justify-between p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/35 hover:shadow-[0_10px_24px_rgba(31,122,62,0.08)]">
+      <div>
+        <div className="flex items-center gap-2.5">
+          {icon ? (
+            <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary transition-all duration-200 group-hover:scale-105 group-hover:bg-primary group-hover:text-on-primary">
+              {icon}
+            </span>
+          ) : null}
+          <p className="text-body-sm font-medium text-muted transition-colors duration-200 group-hover:text-fg">{label}</p>
+        </div>
+        <p className={cn("num mt-3 font-heading text-h1 font-semibold tracking-tight text-fg", valueClassName)}>{value}</p>
+        {trend || notePill ? (
+          <p
+            className={cn(
+              "mt-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-caption font-medium",
+              trend ? "bg-primary-subtle text-primary" : "border border-border bg-surface text-muted",
+            )}
+          >
+            {trend === "up" ? "▲ " : trend === "down" ? "▼ " : null}
+            {note}
+          </p>
+        ) : (
+          <p className="mt-2.5 text-caption text-muted">{note}</p>
+        )}
       </div>
-      <p className="num mt-2 font-heading text-h1 font-semibold tracking-tight text-fg">{value}</p>
-      {trend ? (
-        <p className="mt-2.5 inline-flex items-center rounded-full bg-primary-subtle px-2.5 py-0.5 text-caption font-medium text-primary">
-          {trend === "up" ? "▲ " : "▼ "}
-          {note}
-        </p>
-      ) : (
-        <p className="mt-2.5 text-caption text-muted">{note}</p>
-      )}
+      {footer ? <div className="mt-3">{footer}</div> : null}
+      {typeof progress === "number" ? (
+        <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-neutral-subtle">
+          <div
+            className="h-full rounded-full bg-primary transition-all duration-300"
+            style={{ width: `${Math.max(0, Math.min(100, progress))}%` }}
+          />
+        </div>
+      ) : null}
     </Card>
   );
 }
@@ -74,9 +127,9 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   );
 }
 
-export function StatusBadge({ value }: { value: string | null | undefined }) {
+export function StatusBadge({ value, dot = false }: { value: string | null | undefined; dot?: boolean }) {
   const [label, tone] = status(value);
-  return <Badge tone={tone}>{label}</Badge>;
+  return <Badge tone={tone} dot={dot}>{label}</Badge>;
 }
 
 /** Table with the design's header band; pass rows as children. */
@@ -167,8 +220,8 @@ export function Chip({ active, className, ...p }: ComponentProps<"button"> & { a
       type="button"
       aria-pressed={active}
       className={cn(
-        "inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-body-sm outline-focus focus-visible:outline-2",
-        active ? "border-primary bg-primary-subtle text-primary" : "border-border bg-surface-raised hover:bg-surface",
+        "inline-flex h-9 items-center gap-1.5 rounded-full border px-4 text-body-sm font-medium transition-all duration-150 hover:-translate-y-px outline-focus focus-visible:outline-2",
+        active ? "border-primary bg-primary-subtle text-primary shadow-2xs" : "border-border bg-surface-raised text-fg hover:border-primary/35 hover:bg-surface",
         className,
       )}
       {...p}
@@ -177,7 +230,7 @@ export function Chip({ active, className, ...p }: ComponentProps<"button"> & { a
 }
 
 export function Avatar({ initials, className }: { initials: string; className?: string }) {
-  return <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full bg-primary-subtle text-caption text-primary", className)}>{initials}</span>;
+  return <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-full border border-primary/15 bg-primary-subtle text-caption font-semibold text-primary shadow-2xs", className)}>{initials}</span>;
 }
 
 export function initialsOf(name: string) {
@@ -208,6 +261,110 @@ export function PoolBar({ value, total }: { value: number; total: number }) {
         <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${pct}%` }} />
       </div>
       <p className="num mt-2 text-caption text-muted">{pct}% pooled</p>
+    </div>
+  );
+}
+
+const CROP_GLYPHS: Record<string, string> = {
+  chilli: "🌶️",
+  chili: "🌶️",
+  tomato: "🍅",
+  onion: "🧅",
+  potato: "🥔",
+  maize: "🌽",
+  corn: "🌽",
+  carrot: "🥕",
+  garlic: "🧄",
+  cucumber: "🥒",
+  eggplant: "🍆",
+  brinjal: "🍆",
+  mango: "🥭",
+  banana: "🍌",
+  grape: "🍇",
+  wheat: "🌾",
+  rice: "🌾",
+};
+
+/** Small rounded crop visual badge matching the dashboard requirements table. */
+export function CropThumb({ code = "", name, className }: { code?: string; name: string; className?: string }) {
+  const hay = `${code} ${name}`.toLowerCase();
+  const glyph = Object.entries(CROP_GLYPHS).find(([k]) => hay.includes(k))?.[1] ?? null;
+  return (
+    <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg border border-border/70 bg-surface text-base shadow-2xs transition-transform duration-150 group-hover/row:scale-105", className)}>
+      {glyph ? <span aria-hidden="true">{glyph}</span> : <Sprout size={16} className="text-primary" />}
+    </span>
+  );
+}
+
+/** Inline search input with clear button for portal headers. */
+export function SearchInput({
+  value,
+  onChange,
+  placeholder,
+  ariaLabel,
+  className,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  placeholder: string;
+  ariaLabel?: string;
+  className?: string;
+}) {
+  return (
+    <div className={cn("relative", className)}>
+      <Search size={15} className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted" />
+      <input
+        type="search"
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        aria-label={ariaLabel ?? placeholder}
+        className="h-10 w-56 rounded-lg border border-border bg-surface-raised pr-8 pl-9 text-body-sm text-fg placeholder:text-muted/80 transition-colors focus:border-primary focus:outline-none sm:w-64"
+      />
+      {value ? (
+        <button
+          type="button"
+          onClick={() => onChange("")}
+          aria-label="Clear search"
+          className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded p-0.5 text-muted hover:text-fg"
+        >
+          <X size={14} />
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** Underline tab bar shared across dashboard and portal list cards. */
+export function UnderlineTabs<T extends string>({
+  items,
+  value,
+  onChange,
+  className,
+}: {
+  items: readonly { id: T; label: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  className?: string;
+}) {
+  return (
+    <div className={cn("flex flex-wrap items-center gap-5 border-b border-border px-5", className)}>
+      {items.map((item) => {
+        const active = value === item.id;
+        return (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => onChange(item.id)}
+            className={cn(
+              "border-b-2 pb-2.5 text-body-sm transition-colors",
+              active ? "border-primary font-medium text-fg" : "border-transparent text-muted hover:text-fg",
+            )}
+          >
+            {item.label}
+          </button>
+        );
+      })}
     </div>
   );
 }
