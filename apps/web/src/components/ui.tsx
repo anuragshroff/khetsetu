@@ -2,18 +2,18 @@ import type { ComponentProps, ReactNode } from "react";
 import { cn, status } from "@/lib/format";
 
 export function Card({ className, ...p }: ComponentProps<"div">) {
-  return <div className={cn("rounded-l border border-border bg-surface-raised", className)} {...p} />;
+  return <div className={cn("rounded-xl border border-border bg-surface-raised shadow-[0_1px_3px_rgba(15,38,24,0.04)]", className)} {...p} />;
 }
 
 export function Button({ variant = "primary", className, ...p }: ComponentProps<"button"> & { variant?: "primary" | "secondary" | "icon" }) {
   const styles = {
-    primary: "bg-primary text-on-primary hover:bg-primary-hover px-5",
+    primary: "bg-primary text-on-primary hover:bg-primary-hover px-5 shadow-xs",
     secondary: "border border-border bg-surface-raised hover:bg-surface px-5",
     icon: "border border-border bg-surface-raised hover:bg-surface w-11",
   }[variant];
   return (
     <button
-      className={cn("inline-flex h-11 items-center justify-center gap-2 rounded-m text-body-sm outline-focus focus-visible:outline-2", styles, className)}
+      className={cn("inline-flex h-10 items-center justify-center gap-2 rounded-lg text-body-sm font-medium transition-colors outline-focus focus-visible:outline-2", styles, className)}
       {...p}
     />
   );
@@ -28,29 +28,36 @@ const badgeTones: Record<BadgeTone, string> = {
   neutral: "bg-neutral-subtle text-fg",
 };
 export function Badge({ tone, children }: { tone: BadgeTone; children: ReactNode }) {
-  return <span className={cn("inline-flex rounded-full px-2.5 py-1 text-[11px] leading-none", badgeTones[tone])}>{children}</span>;
+  return <span className={cn("inline-flex items-center rounded-full px-2.5 py-1 text-[11px] font-medium leading-none", badgeTones[tone])}>{children}</span>;
 }
 
 export function Progress({ value }: { value: number }) {
   return (
-    <div className="flex items-center gap-2">
-      <div className="h-1.5 w-28 overflow-hidden rounded-full bg-neutral-subtle">
-        <div className="h-full rounded-full bg-primary" style={{ width: `${Math.min(100, value)}%` }} />
+    <div className="flex items-center gap-2.5">
+      <div className="h-2 w-28 overflow-hidden rounded-full bg-neutral-subtle">
+        <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${Math.min(100, value)}%` }} />
       </div>
-      <span className="num text-caption text-muted">{value}%</span>
+      <span className="num text-caption font-medium text-muted">{value}%</span>
     </div>
   );
 }
 
-export function StatCard({ label, value, note, trend }: { label: string; value: string; note: string; trend?: "up" | "down" }) {
+export function StatCard({ label, value, note, trend, icon }: { label: string; value: string; note: string; trend?: "up" | "down"; icon?: ReactNode }) {
   return (
     <Card className="p-5">
-      <p className="text-body-sm text-muted">{label}</p>
-      <p className="num mt-2 font-heading text-h1">{value}</p>
-      <p className={cn("mt-2 text-caption", trend ? "text-primary" : "text-muted")}>
-        {trend === "up" ? "▲ " : trend === "down" ? "▼ " : ""}
-        {note}
-      </p>
+      <div className="flex items-start justify-between gap-3">
+        <p className="text-body-sm font-medium text-muted">{label}</p>
+        {icon ? <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-subtle text-primary">{icon}</span> : null}
+      </div>
+      <p className="num mt-2 font-heading text-h1 font-semibold tracking-tight text-fg">{value}</p>
+      {trend ? (
+        <p className="mt-2.5 inline-flex items-center rounded-full bg-primary-subtle px-2.5 py-0.5 text-caption font-medium text-primary">
+          {trend === "up" ? "▲ " : "▼ "}
+          {note}
+        </p>
+      ) : (
+        <p className="mt-2.5 text-caption text-muted">{note}</p>
+      )}
     </Card>
   );
 }
@@ -59,8 +66,8 @@ export function PageHeader({ title, subtitle, actions }: { title: string; subtit
   return (
     <div className="flex flex-wrap items-start justify-between gap-4">
       <div>
-        <h1 className="font-heading text-h1">{title}</h1>
-        {subtitle ? <p className="mt-1 text-body text-muted">{subtitle}</p> : null}
+        <h1 className="font-heading text-h1 font-semibold tracking-tight text-fg">{title}</h1>
+        {subtitle ? <p className="mt-1 text-body-sm text-muted">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex items-center gap-3">{actions}</div> : null}
     </div>
@@ -77,8 +84,8 @@ export function Table({ head, children, className }: { head: ReactNode[]; childr
   return (
     <div className={cn("overflow-x-auto", className)}>
       <table className="w-full text-left">
-        <thead className="border-y border-border bg-surface text-caption text-muted">
-          <tr>{head.map((h, i) => <th key={i} className="whitespace-nowrap px-5 py-3 font-normal">{h}</th>)}</tr>
+        <thead className="border-y border-border bg-surface text-caption font-medium text-muted">
+          <tr>{head.map((h, i) => <th key={i} className="whitespace-nowrap px-5 py-3 font-medium">{h}</th>)}</tr>
         </thead>
         <tbody>{children}</tbody>
       </table>
@@ -86,7 +93,7 @@ export function Table({ head, children, className }: { head: ReactNode[]; childr
   );
 }
 export function Tr({ className, ...p }: ComponentProps<"tr">) {
-  return <tr className={cn("border-b border-border last:border-0", className)} {...p} />;
+  return <tr className={cn("border-b border-border/70 transition-colors last:border-0", className)} {...p} />;
 }
 export function Td({ className, ...p }: ComponentProps<"td">) {
   return <td className={cn("px-5 py-4 align-middle text-body-sm", className)} {...p} />;
@@ -96,7 +103,7 @@ export function CardHeader({ title, subtitle, action }: { title: ReactNode; subt
   return (
     <div className="flex items-start justify-between gap-4 p-5">
       <div>
-        <h2 className="font-heading text-h3">{title}</h2>
+        <h2 className="font-heading text-h3 font-semibold tracking-tight text-fg">{title}</h2>
         {subtitle ? <p className="mt-1 text-caption text-muted">{subtitle}</p> : null}
       </div>
       {action}
