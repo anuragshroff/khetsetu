@@ -88,7 +88,15 @@ export type Prices = {
 };
 
 export type SupplyForecast = { total_kg: number; farmers: number; from: string; to: string; by_day: { date: string; kg: number }[] };
-export type DeliveryLocation = { id: string; label: string; address: string | null; is_default: boolean };
+export type DeliveryLocation = {
+  id: string;
+  label: string;
+  address: string | null;
+  receiving_hours?: string | null;
+  latitude?: number | null;
+  longitude?: number | null;
+  is_default: boolean;
+};
 
 export type FpoOverview = {
   organization: { name: string; district: string | null }; window_days: number;

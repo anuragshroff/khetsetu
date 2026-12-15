@@ -7,9 +7,14 @@ use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Support\ApiResponse;
 use App\Support\Workspaces;
+use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
@@ -83,6 +88,66 @@ class AuthController extends Controller
         $request->user()->currentAccessToken()?->delete();
 
         return ApiResponse::ok(null, 'Signed out');
+    }
+
+    /** Send a password reset token/link for portal users without leaking account existence. */
+    public function forgotPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'email' => ['required', 'email', 'max:255'],
+        ]);
+
+        $email = mb_strtolower($data['email']);
+        $user = User::with('roles')->where('email', $email)->first();
+
+        if ($user && $user->status !== 'suspended' && $user->hasRole('buyer', 'fpo_admin', 'logistics', 'operations', 'admin')) {
+            $token = Password::broker()->createToken($user);
+            $user->sendPasswordResetNotification($token);
+
+            if (app()->environment('local')) {
+                $frontendUrl = rtrim((string) env('FRONTEND_URL', 'http://localhost:3000'), '/');
+                Log::info('KhetSetu portal password reset link', [
+                    'email' => $email,
+                    'url' => $frontendUrl.'/reset-password?token='.$token.'&email='.urlencode($email),
+                ]);
+            }
+        }
+
+        return ApiResponse::ok(null, 'If a portal account matches that email, a reset link has been sent.');
+    }
+
+    /** Complete a password reset with a valid token and revoke active tokens. */
+    public function resetPassword(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'token' => ['required', 'string', 'max:255'],
+            'email' => ['required', 'email', 'max:255'],
+            'password' => ['required', 'string', PasswordRule::default(), 'confirmed'],
+        ]);
+
+        $status = Password::broker()->reset(
+            [
+                'email' => mb_strtolower($data['email']),
+                'password' => $data['password'],
+                'password_confirmation' => $request->input('password_confirmation'),
+                'token' => $data['token'],
+            ],
+            function (User $user, string $password): void {
+                $user->forceFill([
+                    'password' => $password,
+                    'remember_token' => Str::random(60),
+                ])->save();
+
+                $user->tokens()->delete();
+                event(new PasswordReset($user));
+            },
+        );
+
+        if ($status !== Password::PASSWORD_RESET) {
+            throw ValidationException::withMessages(['email' => [__($status)]]);
+        }
+
+        return ApiResponse::ok(null, 'Your password has been reset. You can sign in now.');
     }
 
     private function present($user, bool $withWorkspace = false): array

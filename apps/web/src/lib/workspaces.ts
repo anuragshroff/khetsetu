@@ -1,5 +1,5 @@
 import {
-  BadgeIndianRupee, ClipboardList, FileCheck2, Gauge, Layers, LayoutDashboard, Package, Search,
+  BadgeIndianRupee, ClipboardList, FileCheck2, Gauge, Layers, LayoutDashboard, MapPin, Package, Search,
   Truck, TrendingUp, Users, Warehouse, type LucideIcon,
 } from "lucide-react";
 import type { WorkspaceKey } from "./types";
@@ -25,6 +25,7 @@ export const workspaces: Record<WorkspaceKey, Workspace> = {
       { href: "/buyer/agreements", label: "Agreements", icon: FileCheck2 },
       { href: "/buyer/shipments", label: "Shipments", icon: Truck },
       { href: "/buyer/prices", label: "Market prices", icon: TrendingUp },
+      { href: "/buyer/delivery-locations", label: "Delivery locations", icon: MapPin },
     ],
   },
   fpo: {

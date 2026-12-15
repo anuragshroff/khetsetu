@@ -3,7 +3,7 @@
 // B3 · Post requirement
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -42,6 +42,7 @@ function Step({ n, title, children }: { n: number; title: string; children: Reac
 
 export function NewRequirementView() {
   const router = useRouter();
+  const preferredLocationId = useSearchParams().get("location");
   const crops = useKs<Crop[]>("crops", { staleTime: 10 * 60_000 });
   const locations = useKs<DeliveryLocation[]>("buyer/delivery-locations");
   const [serverError, setServerError] = useState<ApiError | null>(null);
@@ -53,9 +54,10 @@ export function NewRequirementView() {
   const [cropId, date, qty, price] = useWatch({ control, name: ["crop_id", "delivery_date", "quantity_kg", "maximum_price"] });
 
   useEffect(() => {
-    const d = locations.data?.find((l) => l.is_default) ?? locations.data?.[0];
+    const requested = preferredLocationId ? locations.data?.find((l) => l.id === preferredLocationId) : null;
+    const d = requested ?? locations.data?.find((l) => l.is_default) ?? locations.data?.[0];
     if (d) setValue("delivery_location_id", d.id);
-  }, [locations.data, setValue]);
+  }, [locations.data, preferredLocationId, setValue]);
 
   const crop = crops.data?.find((c) => c.id === cropId);
   const forecast = useKs<SupplyForecast>(cropId && date ? `buyer/supply-forecast?crop_id=${cropId}&date=${date}` : null);
@@ -121,7 +123,15 @@ export function NewRequirementView() {
               <Field label="Needed by" error={formState.errors.delivery_date?.message}>
                 <Input type="date" min={tomorrow()} {...register("delivery_date")} />
               </Field>
-              <Field label="Deliver to" error={formState.errors.delivery_location_id?.message}>
+              <Field
+                label="Deliver to"
+                error={formState.errors.delivery_location_id?.message}
+                hint={
+                  <Link href="/buyer/delivery-locations" className="text-primary hover:underline">
+                    Manage delivery locations
+                  </Link>
+                }
+              >
                 <Select {...register("delivery_location_id")}>
                   {locations.data.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
                 </Select>
