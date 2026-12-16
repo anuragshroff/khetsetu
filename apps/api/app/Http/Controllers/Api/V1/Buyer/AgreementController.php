@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api\V1\Buyer;
 use App\Http\Presenters\FarmerPresenter as P;
 use App\Models\Agreement;
 use App\Support\ApiResponse;
+use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -40,7 +41,7 @@ class AgreementController extends BuyerController
             'escrow_amount' => round((float) $a->total_quantity * (float) $a->unit_price, 2),
             'terms' => $a->terms,
             'delivery' => ['location' => $a->demand?->deliveryLocation?->label, 'by' => P::date($a->demand?->delivery_date)],
-            'payout_hours' => (int) config('khetsetu.payout_hours'),
+            'payout_hours' => (int) Settings::get('payouts.target_hours_after_delivery', config('khetsetu.payout_hours')),
         ]);
     }
 }

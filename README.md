@@ -266,6 +266,10 @@ Highlights:
 - Postgres-only DDL is skipped on sqlite (`App\Support\Database\Schema`).
 - Models for every table live in `app/Models`. The `matches` table maps to `SupplyMatch`, because `match` is a PHP keyword.
 
+### Settings
+
+Admin › Settings (AD5) stores platform rules in `system_settings` (`App\Support\Settings`). Matching weights, the offer TTL and the payout target are read by the app. The default radius, farmer auto-approval and truck cost split are stored, but nothing reads them yet.
+
 ### Seeders
 
 | Seeder | Runs | Contents |
@@ -283,7 +287,7 @@ Seeders are safe to re-run.
 | Area | Status |
 |---|---|
 | **API** | All endpoints in the [API reference](#api-reference) are implemented |
-| **Admin** | AD1 overview built from live DB counts; AD2–AD8 are stub pages |
+| **Admin** | Every frame is built: AD1 overview, AD2 verification review (approve/reject farmers, buyers, organisations, transporters), AD3 users (search, suspend, grant admin), AD4 disputes (investigate, release or reduce the held payout), AD5 settings, AD6 crop catalogue, AD7 price sources (manual entry, price quality check), AD8 orders & audit log. Every admin action is written to `audit_logs` |
 | **Web** | Every portal frame is built against the API: W1 sign-in; buyer B1 dashboard, B10 find produce, requirements + B3 post form with live supply forecast, B2 matching & pooling, B11 orders (receipt, partial acceptance, disputes), B4 quotes & sign-and-book, B9 agreement, B5 shipment tracking, B12 market prices; FPO P1–P2; logistics L1–L2; operations O1–O2 |
 | **Mobile** | Every farmer-app frame is built (S1–S3 splash, A1–A6 onboarding, F1–F13). Accept, decline, counter-offer, shared-truck approval, register harvest, add farm, price alerts, alert preferences and notifications all write to the API. Screens support pull-to-refresh and show loading, error and empty states |
 
@@ -292,7 +296,7 @@ Seeders are safe to re-run.
 ## Checks
 
 ```bash
-# API: 86 tests. The 11 in tests/Feature/Database need Postgres (khetsetu_test on :5433) and skip otherwise.
+# API: 95 tests. The 11 in tests/Feature/Database need Postgres (khetsetu_test on :5433) and skip otherwise.
 cd apps/api && php artisan test
 
 # One-time setup for the Postgres test database

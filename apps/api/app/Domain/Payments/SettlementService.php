@@ -62,6 +62,52 @@ class SettlementService
         });
     }
 
+    /**
+     * AD4: an admin closes a dispute. The order returns to where it was before the dispute and any held payout is
+     * released to the O2 queue. With `$farmerAmount` the payout is reduced (e.g. short weight) and the difference is
+     * shown to the farmer as a deduction.
+     */
+    public function resolveDispute(Dispute $dispute, string $outcome, string $resolution, ?float $farmerAmount, User $admin): Dispute
+    {
+        return DB::transaction(function () use ($dispute, $outcome, $resolution, $farmerAmount, $admin) {
+            $dispute = Dispute::with('order.payout')->lockForUpdate()->findOrFail($dispute->id);
+            abort_if(in_array($dispute->status, ['resolved', 'rejected'], true), 409, 'This dispute is already closed.');
+            $order = $dispute->order;
+            $payout = $order->payout;
+
+            if ($payout && $farmerAmount !== null) {
+                abort_if($farmerAmount < 0 || $farmerAmount > (float) $payout->net_amount, 422, 'The farmer amount must be between ₹0 and the held amount.');
+                $cut = round((float) $payout->net_amount - $farmerAmount, 2);
+                if ($cut > 0) {
+                    $payout->deductions = [...($payout->deductions ?? []), ['label' => "Dispute {$dispute->reference} adjustment", 'amount' => $cut]];
+                    $payout->net_amount = $farmerAmount;
+                    $order->final_amount = $farmerAmount;
+                }
+            }
+            if ($payout && $payout->status === 'on_hold') {
+                $payout->status = 'pending';
+            }
+            $payout?->save();
+
+            $back = $payout ? 'completed' : ($order->delivered_at ? 'delivered' : ($order->picked_up_at ? 'in_transit' : ($order->confirmed_at ? 'confirmed' : 'pending_confirmation')));
+            if ($order->status === 'disputed') {
+                $order->status = $back;
+                $order->history()->create(['from_status' => 'disputed', 'to_status' => $back, 'actor_id' => $admin->id, 'note' => "Dispute {$dispute->reference} {$outcome}: {$resolution}"]);
+            }
+            $order->save();
+
+            $dispute->update([
+                'status' => $outcome === 'rejected' ? 'rejected' : 'resolved',
+                'resolution' => $resolution,
+                'resolved_by' => $admin->id,
+                'resolved_at' => now(),
+                'assigned_to' => $dispute->assigned_to ?? $admin->id,
+            ]);
+
+            return $dispute;
+        });
+    }
+
     /** O2 "Pay N farmers": one batch; with the simulated rail every payout settles immediately. */
     public function payBatch(Collection $payouts, User $by): PayoutBatch
     {

@@ -6,6 +6,7 @@ use App\Domain\Pricing\NetReturnCalculator;
 use App\Models\FarmerProfile;
 use App\Models\Order;
 use App\Models\SupplyMatch;
+use App\Support\Settings;
 use Illuminate\Support\Carbon;
 
 /**
@@ -155,7 +156,7 @@ final class FarmerPresenter
             'delivered_at' => self::time($o->delivered_at),
             'completed_at' => self::time($o->completed_at),
             'expected_delivery' => self::time($shipment?->expected_delivery),
-            'payout_due' => self::time($o->delivered_at ? Carbon::parse($o->delivered_at)->addHours((int) config('khetsetu.payout_hours', 48)) : null),
+            'payout_due' => self::time($o->delivered_at ? Carbon::parse($o->delivered_at)->addHours((int) Settings::get('payouts.target_hours_after_delivery', config('khetsetu.payout_hours', 24))) : null),
             'payout' => $payout ? ['status' => $payout->status, 'amount' => (float) $payout->net_amount, 'paid_at' => self::time($payout->paid_at)] : null,
             'shipment' => $shipment ? [
                 'id' => $shipment->id,

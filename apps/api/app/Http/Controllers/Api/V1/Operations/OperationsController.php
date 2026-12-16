@@ -12,6 +12,7 @@ use App\Models\FarmerPayout;
 use App\Models\Payment;
 use App\Models\Shipment;
 use App\Support\ApiResponse;
+use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -68,7 +69,7 @@ class OperationsController extends Controller
         $payouts = FarmerPayout::with('order.crop', 'farmer.user')->latest()->limit(50)->get();
         $due = FarmerPayout::whereIn('status', ['pending', 'processing', 'on_hold']);
         $paid = FarmerPayout::with('order')->where('status', 'paid')->get();
-        $onTime = $paid->filter(fn ($p) => $p->order->delivered_at && $p->paid_at && $p->paid_at->diffInHours($p->order->delivered_at, true) <= (int) config('khetsetu.payout_hours'))->count();
+        $onTime = $paid->filter(fn ($p) => $p->order->delivered_at && $p->paid_at && $p->paid_at->diffInHours($p->order->delivered_at, true) <= (int) Settings::get('payouts.target_hours_after_delivery', config('khetsetu.payout_hours')))->count();
         $kg = (float) $paid->sum(fn ($p) => (float) ($p->order->accepted_quantity ?? $p->order->total_quantity));
 
         $escrow = Payment::with('order.buyer')->where('status', 'captured')->get()->groupBy(fn ($p) => $p->order->buyer->business_name)

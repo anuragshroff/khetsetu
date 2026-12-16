@@ -9,6 +9,7 @@ use App\Models\ProduceLot;
 use App\Models\SupplyMatch;
 use App\Notifications\FarmerAlert;
 use App\Support\Database\Schema as KS;
+use App\Support\Settings;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -19,7 +20,13 @@ use Illuminate\Support\Facades\DB;
  */
 class DemandMatcher
 {
-    public function __construct(private MatchScorer $scorer = new MatchScorer) {}
+    private MatchScorer $scorer;
+
+    /** Weights come from Admin › Settings (`matching.weights`), falling back to config/khetsetu.php. */
+    public function __construct(?MatchScorer $scorer = null)
+    {
+        $this->scorer = $scorer ?? new MatchScorer(Settings::get('matching.weights'));
+    }
 
     /** @return Collection<int, SupplyMatch> the matches created on this run */
     public function run(BuyerDemand $demand): Collection
@@ -145,7 +152,7 @@ class DemandMatcher
                 'provisional' => $c['type'] === 'forecast',
                 'status' => 'suggested',
                 'generated_at' => now(),
-                'expires_at' => now()->addHours((int) config('khetsetu.match_costs.offer_ttl_hours')),
+                'expires_at' => now()->addHours((int) Settings::get('matching.recommendation_ttl_hours', config('khetsetu.match_costs.offer_ttl_hours'))),
             ],
         );
 
