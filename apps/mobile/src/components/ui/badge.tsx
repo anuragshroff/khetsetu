@@ -1,10 +1,15 @@
-import { View } from 'react-native';
+import { View, type ViewProps } from 'react-native';
 import { radius, useColors } from '@/theme';
 import { Text } from './text';
 
 export type BadgeTone = 'success' | 'warning' | 'info' | 'danger' | 'neutral';
 
-export function Badge({ label, tone }: { label: string; tone: BadgeTone }) {
+export type BadgeProps = Omit<ViewProps, 'children'> & {
+  label: string;
+  tone: BadgeTone;
+};
+
+export function Badge({ label, tone, style, accessibilityLabel = label, ...rest }: BadgeProps) {
   const c = useColors();
   const map = {
     success: [c.successSubtle, c.onSuccessSubtle],
@@ -15,8 +20,23 @@ export function Badge({ label, tone }: { label: string; tone: BadgeTone }) {
   } as const;
   const [bg, fg] = map[tone];
   return (
-    <View style={{ backgroundColor: bg, borderRadius: radius.full, paddingHorizontal: 10, paddingVertical: 4, alignSelf: 'flex-start' }}>
-      <Text variant="caption" style={{ color: fg, fontSize: 11 }}>{label}</Text>
+    <View
+      accessibilityLabel={accessibilityLabel}
+      style={[
+        {
+          backgroundColor: bg,
+          borderRadius: radius.full,
+          paddingHorizontal: 10,
+          paddingVertical: 4,
+          alignSelf: 'flex-start',
+        },
+        style,
+      ]}
+      {...rest}
+    >
+      <Text variant="caption" numberOfLines={1} style={{ color: fg, fontSize: 11 }}>
+        {label}
+      </Text>
     </View>
   );
 }

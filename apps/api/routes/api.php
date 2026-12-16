@@ -22,8 +22,11 @@ Route::prefix('v1')->group(function () {
     Route::middleware('throttle:otp')->group(function () {
         Route::post('auth/otp/send', [AuthController::class, 'sendOtp']);
         Route::post('auth/otp/verify', [AuthController::class, 'verifyOtp']);
+        Route::post('auth/forgot-password', [AuthController::class, 'forgotPassword']);
+        Route::post('auth/reset-password', [AuthController::class, 'resetPassword']);
     });
     Route::post('auth/login', [AuthController::class, 'login'])->middleware('throttle:login'); // portal sign-in (W1)
+    Route::post('auth/register', [AuthController::class, 'register'])->middleware('throttle:login'); // buyer sign-up (W2)
 
     Route::middleware(['auth:sanctum', 'throttle:api'])->group(function () {
         Route::get('auth/me', [AuthController::class, 'me']);
@@ -71,7 +74,13 @@ Route::prefix('v1')->group(function () {
         // Buyer portal (B1–B12)
         Route::middleware('role:buyer')->prefix('buyer')->group(function () {
             Route::get('dashboard', Buyer\DashboardController::class);
+            Route::get('profile', [Buyer\ProfileController::class, 'show']);
+            Route::patch('profile', [Buyer\ProfileController::class, 'update']);
+            Route::post('profile/certificate', [Buyer\ProfileController::class, 'uploadCertificate']);
             Route::get('delivery-locations', [Buyer\MarketController::class, 'locations']);
+            Route::post('delivery-locations', [Buyer\MarketController::class, 'storeLocation']);
+            Route::patch('delivery-locations/{id}', [Buyer\MarketController::class, 'updateLocation']);
+            Route::delete('delivery-locations/{id}', [Buyer\MarketController::class, 'deleteLocation']);
             Route::get('supply', [Buyer\MarketController::class, 'supply']);
             Route::get('prices', [Buyer\MarketController::class, 'prices']);
             Route::get('supply-forecast', [Buyer\DemandController::class, 'forecast']);
