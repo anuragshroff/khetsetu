@@ -1,3 +1,4 @@
+import inertia from '@inertiajs/vite';
 import { wayfinder } from '@laravel/vite-plugin-wayfinder';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
@@ -16,6 +17,7 @@ export default defineConfig({
                 bunny('JetBrains Mono', { weights: [400] }),
             ],
         }),
+        inertia(),
         react({ compiler: true }),
         tailwindcss(),
         wayfinder({
