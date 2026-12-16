@@ -123,7 +123,7 @@ class DemoSeeder extends Seeder
             $this->point('shipments', $shipment->id, 18.5590, 73.7868, 'destination_location');
             $shipment->quotes()->updateOrCreate(['transport_provider_id' => $provider->id], ['vehicle_id' => $vehicle->id, 'amount' => 1200, 'pickup_at' => '2027-01-16 07:00:00', 'valid_until' => '2027-01-14 18:00:00', 'status' => 'accepted']);
 
-            $batch = PayoutBatch::updateOrCreate(['reference' => 'PB-2027-0118'], ['created_by' => User::where('email', 'admin@khetsetu.test')->value('id'), 'status' => 'completed', 'processed_at' => '2027-01-18 16:12:00']);
+            $batch = PayoutBatch::updateOrCreate(['reference' => 'PB-2027-0118'], ['created_by' => User::whereHas('roles', fn ($q) => $q->where('role', 'admin'))->value('id'), 'status' => 'completed', 'processed_at' => '2027-01-18 16:12:00']);
             $calc = new NetReturnCalculator;
 
             foreach ($members as [$number, $farmer, $planned, $weighed, $lineCosts]) {

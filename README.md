@@ -118,7 +118,15 @@ These accounts are created by the local seed (`APP_ENV=local`). The password for
 | Farmer (Sunita, Vijay) | phone `98220 41871` / `98220 41872`, code `123456` | Expo app |
 | New farmer (onboarding) | phone `99999 00001`, code `123456` | Expo app. Starts onboarding until you finish it; reseed to start over |
 
-The admin console has no sign-up page. Admin accounts come from the seed, or an existing admin grants admin to a user in Admin › Users (AD3).
+The admin console has no sign-up page. Admin accounts come from `AdminUserSeeder`, or an existing admin grants admin to a user in Admin › Users (AD3).
+
+On a server (any `APP_ENV` other than `local`), set `ADMIN_EMAIL` and `ADMIN_PASSWORD` (12+ characters) in `.env`, then run:
+
+```bash
+php artisan db:seed --class=AdminUserSeeder --force
+```
+
+Without both values the seeder skips, so a server never gets the demo password. Re-running is safe and resets that admin's password to `ADMIN_PASSWORD`.
 
 ### Demo walk-through
 
@@ -282,7 +290,8 @@ Admin › Settings (AD5) stores platform rules in `system_settings` (`App\Suppor
 |---|---|---|
 | `CatalogueSeeder` | Always | Crops, varieties, grades, mandis, price sources |
 | `SettingsSeeder` | Always | Matching weights, radius, TTLs |
-| Admin user + `DemoSeeder` | `APP_ENV=local` only | Nashik FPO, Sinnar hub, four farmers, three buyers, demands, matches, orders ORD-0142–0144, shared truck SHP-0142 and a paid payout batch, matching the FigCraft screens |
+| `AdminUserSeeder` | Everywhere. Local defaults to `admin@khetsetu.test` / `password`; elsewhere needs `ADMIN_EMAIL` + `ADMIN_PASSWORD` | The platform admin |
+| `DemoSeeder` | `APP_ENV=local` only | Nashik FPO, Sinnar hub, four farmers, three buyers, demands, matches, orders ORD-0142–0144, shared truck SHP-0142 and a paid payout batch, matching the FigCraft screens |
 
 Seeders are safe to re-run.
 

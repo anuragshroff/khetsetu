@@ -1,6 +1,13 @@
 <?php
 
 return [
+    // First admin, created by AdminUserSeeder (admin has no sign-up). Local falls back to admin@khetsetu.test / password.
+    'admin' => [
+        'email' => env('ADMIN_EMAIL'),
+        'password' => env('ADMIN_PASSWORD'),
+        'name' => env('ADMIN_NAME', 'KhetSetu Admin'),
+    ],
+
     'otp' => [
         'ttl' => (int) env('OTP_TTL_SECONDS', 300),
         'max_attempts' => 5,
