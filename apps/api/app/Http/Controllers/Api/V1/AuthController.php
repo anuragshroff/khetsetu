@@ -4,12 +4,14 @@ namespace App\Http\Controllers\Api\V1;
 
 use App\Domain\Identity\OtpService;
 use App\Http\Controllers\Controller;
+use App\Models\BuyerProfile;
 use App\Models\User;
 use App\Support\ApiResponse;
 use App\Support\Workspaces;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
@@ -23,7 +25,15 @@ class AuthController extends Controller
 
     public function sendOtp(Request $request, OtpService $otp): JsonResponse
     {
-        $data = $request->validate(['phone' => self::PHONE_RULE]);
+        $rawPhone = preg_replace('/[\s\-()]+/', '', (string) $request->input('phone', ''));
+        if (preg_match('/^[6-9]\d{9}$/', $rawPhone)) {
+            $rawPhone = '+91'.$rawPhone;
+        }
+        $request->merge(['phone' => $rawPhone]);
+
+        $data = $request->validate(['phone' => self::PHONE_RULE], [
+            'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
+        ]);
         $otp->send($data['phone']);
 
         return ApiResponse::ok(['expires_in' => config('khetsetu.otp.ttl')], 'Code sent');
@@ -31,10 +41,18 @@ class AuthController extends Controller
 
     public function verifyOtp(Request $request, OtpService $otp): JsonResponse
     {
+        $rawPhone = preg_replace('/[\s\-()]+/', '', (string) $request->input('phone', ''));
+        if (preg_match('/^[6-9]\d{9}$/', $rawPhone)) {
+            $rawPhone = '+91'.$rawPhone;
+        }
+        $request->merge(['phone' => $rawPhone]);
+
         $data = $request->validate([
             'phone' => self::PHONE_RULE,
             'code' => ['required', 'digits:6'],
             'device_name' => ['nullable', 'string', 'max:100'],
+        ], [
+            'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
         ]);
 
         $user = $otp->verify($data['phone'], $data['code']);
@@ -42,7 +60,7 @@ class AuthController extends Controller
 
         return ApiResponse::ok([
             'token' => $token,
-            'user' => $this->present($user->load('roles', 'farmerProfile')),
+            'user' => $this->present($user->load('roles', 'farmerProfile', 'buyerProfile'), true),
         ], 'Signed in');
     }
 
@@ -65,6 +83,64 @@ class AuthController extends Controller
         $token = $user->createToken($data['device_name'] ?? 'portal', ['*'], now()->addDays(14))->plainTextToken;
 
         return ApiResponse::ok(['token' => $token, 'user' => $this->present($user->load('roles'), true)], 'Signed in');
+    }
+
+    /** Create a buyer account (W2): user + buyer role + pending buyer profile → Sanctum token. */
+    public function register(Request $request): JsonResponse
+    {
+        $rawPhone = preg_replace('/[\s\-()]+/', '', (string) $request->input('phone', ''));
+        if (preg_match('/^[6-9]\d{9}$/', $rawPhone)) {
+            $rawPhone = '+91'.$rawPhone;
+        }
+        $request->merge([
+            'phone' => $rawPhone,
+            'email' => mb_strtolower(trim((string) $request->input('email', ''))),
+        ]);
+
+        $data = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:120'],
+            'phone' => [...self::PHONE_RULE, 'unique:users,phone'],
+            'company_name' => ['required', 'string', 'min:2', 'max:180'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:10', 'regex:/\d/', 'max:255'],
+            'device_name' => ['nullable', 'string', 'max:100'],
+        ], [
+            'phone.regex' => 'Enter a valid 10-digit Indian mobile number.',
+            'phone.unique' => 'An account with this mobile number already exists.',
+            'email.unique' => 'An account with this work email already exists.',
+            'password.min' => 'Password must be at least 10 characters.',
+            'password.regex' => 'Password must include at least one number.',
+        ]);
+
+        $user = DB::transaction(function () use ($data) {
+            $user = User::create([
+                'name' => trim($data['name']),
+                'email' => $data['email'],
+                'phone' => $data['phone'],
+                'password' => $data['password'],
+                'status' => 'active',
+                'preferred_language' => 'en',
+            ]);
+
+            $user->roles()->create(['role' => 'buyer']);
+
+            BuyerProfile::create([
+                'user_id' => $user->id,
+                'business_name' => trim($data['company_name']),
+                'business_type' => 'wholesaler',
+                'verification_status' => 'pending',
+                'receiving_contact' => trim($data['name']).' · '.$data['phone'],
+            ]);
+
+            return $user;
+        });
+
+        $token = $user->createToken($data['device_name'] ?? 'portal', ['*'], now()->addDays(14))->plainTextToken;
+
+        return ApiResponse::created([
+            'token' => $token,
+            'user' => $this->present($user->load('roles', 'buyerProfile'), true),
+        ], 'Account created.');
     }
 
     public function me(Request $request): JsonResponse

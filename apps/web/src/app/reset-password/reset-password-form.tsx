@@ -138,37 +138,41 @@ export function ResetPasswordForm({ initialStep }: { initialStep?: "request" | "
   }
 
   return (
-    <div className="w-full max-w-md">
-      <div className="mb-6">
-        <Link href="/login" className="inline-flex items-center gap-1.5 text-body-sm font-medium text-primary hover:underline">
-          <ArrowLeft size={15} />
-          Back to Sign in
-        </Link>
-      </div>
-
+    <div className="w-full max-w-[420px]">
       {step === "request" ? (
         <>
-          <h2 className="font-heading text-h2 font-semibold text-fg">Reset password</h2>
-          <p className="mt-2 text-body text-muted">
-            Enter the work email your team invited. We&apos;ll send you a link to set a new password.
+          <h2 className="font-heading text-[26px] leading-tight font-semibold tracking-tight text-fg sm:text-[28px]">
+            Reset your password
+          </h2>
+          <p className="mt-1.5 text-body-sm text-muted">
+            Enter your work email. We send a link that works for 30 minutes.
           </p>
 
-          <form onSubmit={onRequestSubmit} className="mt-8 space-y-5" noValidate>
-            <Field label="Work email" error={requestForm.formState.errors.email?.message}>
+          <form onSubmit={onRequestSubmit} className="mt-7 space-y-4" noValidate>
+            <Field
+              label="Work email"
+              hint="Use the email you sign in with"
+              error={requestForm.formState.errors.email?.message}
+            >
               <Input
                 type="email"
                 autoComplete="email"
-                placeholder="you@company.in"
+                placeholder="priya.n@freshmart.in"
+                className="rounded-lg border-border bg-surface-raised text-fg placeholder:text-muted/70"
                 {...requestForm.register("email")}
               />
             </Field>
 
+            <Notice tone="info" className="rounded-xl border border-info/15 text-[12.5px] leading-relaxed">
+              Lost access to your work email? Ask your team admin to re-invite you, or write to help@khetsetu.in.
+            </Notice>
+
             {requestNotice ? (
-              <Notice tone="success" className="flex items-start gap-2.5">
+              <Notice tone="success" className="flex items-start gap-2.5 rounded-xl">
                 <MailCheck size={18} className="mt-0.5 shrink-0" />
                 <div>
                   <p className="font-medium">{requestNotice}</p>
-                  <p className="mt-1 text-caption opacity-90">
+                  <p className="mt-1 text-[11.5px] opacity-90">
                     Local dev note: check <span className="font-mono">apps/api/storage/logs/laravel.log</span> for the reset URL.
                   </p>
                 </div>
@@ -176,22 +180,33 @@ export function ResetPasswordForm({ initialStep }: { initialStep?: "request" | "
             ) : null}
 
             {requestError ? (
-              <p role="alert" className="rounded-m bg-danger-subtle px-4 py-3 text-body-sm text-on-danger-subtle">
+              <p role="alert" className="rounded-lg bg-danger-subtle px-4 py-3 text-body-sm text-on-danger-subtle">
                 {requestError}
               </p>
             ) : null}
 
-            <Button type="submit" className="w-full" disabled={requestForm.formState.isSubmitting}>
+            <Button
+              type="submit"
+              className="h-11 w-full cursor-pointer rounded-lg text-[14px] font-medium"
+              disabled={requestForm.formState.isSubmitting}
+            >
               {requestForm.formState.isSubmitting ? "Sending reset link…" : "Send reset link"}
             </Button>
           </form>
 
+          <p className="mt-5 text-center text-body-sm text-muted">
+            Remembered it?{" "}
+            <Link href="/login" className="font-medium text-primary hover:underline">
+              Back to sign in
+            </Link>
+          </p>
+
           <div className="mt-6 rounded-xl border border-border bg-surface p-4">
             <div className="flex items-start gap-3">
               <KeyRound size={18} className="mt-0.5 shrink-0 text-primary" />
-              <div className="space-y-1.5">
+              <div className="space-y-1">
                 <p className="text-body-sm font-medium text-fg">Already have a reset token?</p>
-                <p className="text-caption text-muted">
+                <p className="text-[12px] text-muted">
                   Open the link from your email, or enter your reset token manually to choose a new password.
                 </p>
                 <button
@@ -201,7 +216,7 @@ export function ResetPasswordForm({ initialStep }: { initialStep?: "request" | "
                     if (currentEmail) resetForm.setValue("email", currentEmail);
                     setManualStep("reset");
                   }}
-                  className="text-body-sm font-medium text-primary hover:underline"
+                  className="cursor-pointer text-body-sm font-medium text-primary hover:underline"
                 >
                   Enter token &amp; new password →
                 </button>
@@ -211,6 +226,12 @@ export function ResetPasswordForm({ initialStep }: { initialStep?: "request" | "
         </>
       ) : (
         <>
+          <div className="mb-6">
+            <Link href="/login" className="inline-flex items-center gap-1.5 text-body-sm font-medium text-primary hover:underline">
+              <ArrowLeft size={15} />
+              Back to Sign in
+            </Link>
+          </div>
           <h2 className="font-heading text-h2 font-semibold text-fg">Set new password</h2>
           <p className="mt-2 text-body text-muted">
             Choose a new password for your KhetSetu workspace account.
