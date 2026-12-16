@@ -114,6 +114,8 @@ These accounts are created by the local seed (`APP_ENV=local`). The password for
 | Operations | `ops@khetsetu.test` | http://localhost:3000 |
 | Farmer (Ramesh) | phone `98220 41870` + OTP from the log | Expo app |
 
+The admin console has no sign-up page. Admin accounts come from the seed, or an existing admin grants admin to a user in Admin › Users (AD3).
+
 ### Demo walk-through
 
 1. Sahyadri (logistics) quotes **SHP-0152**.
@@ -287,7 +289,7 @@ Seeders are safe to re-run.
 | Area | Status |
 |---|---|
 | **API** | All endpoints in the [API reference](#api-reference) are implemented |
-| **Admin** | Every frame is built: AD1 overview, AD2 verification review (approve/reject farmers, buyers, organisations, transporters), AD3 users (search, suspend, grant admin), AD4 disputes (investigate, release or reduce the held payout), AD5 settings, AD6 crop catalogue, AD7 price sources (manual entry, price quality check), AD8 orders & audit log. Every admin action is written to `audit_logs` |
+| **Admin** | Every frame is built: AD1 overview, AD2 verification review (approve/reject farmers, buyers, organisations, transporters), AD3 users (search, suspend, grant admin), AD4 disputes (investigate, release or reduce the held payout), AD5 settings, AD6 crop catalogue, AD7 price sources (manual entry, price quality check), AD8 orders & audit log. Every admin action is written to `audit_logs`. Sign-in only, with no self sign-up |
 | **Web** | Every portal frame is built against the API: W1 sign-in; buyer B1 dashboard, B10 find produce, requirements + B3 post form with live supply forecast, B2 matching & pooling, B11 orders (receipt, partial acceptance, disputes), B4 quotes & sign-and-book, B9 agreement, B5 shipment tracking, B12 market prices; FPO P1–P2; logistics L1–L2; operations O1–O2 |
 | **Mobile** | Every farmer-app frame is built (S1–S3 splash, A1–A6 onboarding, F1–F13). Accept, decline, counter-offer, shared-truck approval, register harvest, add farm, price alerts, alert preferences and notifications all write to the API. Screens support pull-to-refresh and show loading, error and empty states |
 
