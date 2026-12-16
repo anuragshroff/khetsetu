@@ -5,6 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { Button, OtpInput, Screen, Text } from '@/components/ui';
 import { authApi, tokenStore } from '@/lib/api';
+import { demoLogin } from '@/lib/demo';
 import { notify } from '@/lib/dialog';
 
 const RESEND_AFTER = 30;
@@ -12,6 +13,7 @@ const show = (p: string) => p.replace(/^\+91(\d{5})(\d{5})$/, '+91 $1 $2');
 
 export default function Verify() {
   const { phone = '' } = useLocalSearchParams<{ phone: string }>();
+  const demo = demoLogin;
   const [code, setCode] = useState('');
   const [left, setLeft] = useState(RESEND_AFTER);
   const [busy, setBusy] = useState(false);
@@ -44,6 +46,11 @@ export default function Verify() {
     <Screen title="Enter the code" footer={<Button style={{ flex: 1 }} title={busy ? 'Checking…' : 'Verify'} disabled={code.length !== 6 || busy} onPress={verify} />}>
       <Text tone="muted">We sent a 6-digit code to {show(phone)}.</Text>
       <OtpInput value={code} onChange={setCode} />
+      {demo ? (
+        <Pressable accessibilityRole="button" accessibilityLabel={`Fill demo code ${demo.code}`} onPress={() => setCode(demo.code)}>
+          <Text variant="bodySmall" tone="info">Demo numbers use code {demo.code}. Tap to fill it.</Text>
+        </Pressable>
+      ) : null}
       <View style={{ flexDirection: 'row', gap: 6 }}>
         <Text variant="bodySmall" tone="muted">Did not get it?</Text>
         {left > 0 ? (

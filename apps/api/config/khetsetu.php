@@ -6,6 +6,10 @@ return [
         'max_attempts' => 5,
         // Until an SMS provider adapter is wired, codes are written to the log.
         'log_only' => (bool) env('OTP_LOG_ONLY', true),
+        // Demo sign-in for testers without SMS: these numbers (E.164, comma-separated) accept OTP_DEMO_CODE.
+        // Off unless both are set. Only list seeded demo accounts, never a real person's number.
+        'demo_phones' => array_values(array_filter(array_map('trim', explode(',', (string) env('OTP_DEMO_PHONES', ''))))),
+        'demo_code' => env('OTP_DEMO_CODE'),
     ],
 
     'matching' => [

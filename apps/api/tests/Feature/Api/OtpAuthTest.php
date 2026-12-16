@@ -89,4 +89,30 @@ class OtpAuthTest extends TestCase
             'account_holder' => 'A', 'account_number' => '301822454821', 'ifsc' => 'SBIN1234',
         ])->assertStatus(422)->assertJsonStructure(['errors' => ['ifsc']]);
     }
+
+    public function test_demo_number_signs_in_with_the_fixed_code(): void
+    {
+        config(['khetsetu.otp.demo_phones' => ['+919999900001'], 'khetsetu.otp.demo_code' => '123456']);
+
+        // The app sends the number as typed; it is normalised to E.164 before the allowlist check.
+        $this->postJson('/api/v1/auth/otp/send', ['phone' => '99999 00001'])->assertOk();
+        $this->postJson('/api/v1/auth/otp/verify', ['phone' => '99999 00001', 'code' => '123456'])
+            ->assertOk()->assertJsonPath('data.user.phone', '+919999900001');
+    }
+
+    public function test_the_demo_code_does_not_work_for_other_numbers(): void
+    {
+        config(['khetsetu.otp.demo_phones' => ['+919999900001'], 'khetsetu.otp.demo_code' => '123456']);
+
+        $this->postJson('/api/v1/auth/otp/send', ['phone' => '+919876543210'])->assertOk();
+        $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+919876543210', 'code' => '123456'])->assertStatus(422);
+    }
+
+    public function test_demo_sign_in_is_off_without_a_code(): void
+    {
+        config(['khetsetu.otp.demo_phones' => ['+919999900001'], 'khetsetu.otp.demo_code' => null]);
+
+        $this->postJson('/api/v1/auth/otp/send', ['phone' => '+919999900001'])->assertOk();
+        $this->postJson('/api/v1/auth/otp/verify', ['phone' => '+919999900001', 'code' => '123456'])->assertStatus(422);
+    }
 }

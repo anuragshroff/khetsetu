@@ -93,6 +93,8 @@ npx expo start
 
 There is no SMS adapter yet (`OTP_LOG_ONLY=true`). OTP codes are written to `apps/api/storage/logs/laravel.log`.
 
+So testers can sign in to the app without SMS, the numbers in `OTP_DEMO_PHONES` accept the fixed code `OTP_DEMO_CODE` (`123456` in `.env.example`). Every other number still gets a random code. Demo sign-in is off unless both values are set. Only list seeded demo accounts, and clear both values once a real SMS provider is connected. The app shows a tappable "Demo login" hint on the phone and code screens when `EXPO_PUBLIC_DEMO_PHONE` and `EXPO_PUBLIC_DEMO_CODE` are set in `apps/mobile/.env` (see `.env.example`). Leave them empty for real builds, and restart Expo after changing `.env`.
+
 ### Reset demo data
 
 ```bash
@@ -112,7 +114,9 @@ These accounts are created by the local seed (`APP_ENV=local`). The password for
 | FPO | `sachin@nashikagro.test` | http://localhost:3000 |
 | Logistics | `dispatch@sahyadri.test` | http://localhost:3000 |
 | Operations | `ops@khetsetu.test` | http://localhost:3000 |
-| Farmer (Ramesh) | phone `98220 41870` + OTP from the log | Expo app |
+| Farmer (Ramesh) | phone `98220 41870`, code `123456` | Expo app |
+| Farmer (Sunita, Vijay) | phone `98220 41871` / `98220 41872`, code `123456` | Expo app |
+| New farmer (onboarding) | phone `99999 00001`, code `123456` | Expo app. Starts onboarding until you finish it; reseed to start over |
 
 The admin console has no sign-up page. Admin accounts come from the seed, or an existing admin grants admin to a user in Admin › Users (AD3).
 
