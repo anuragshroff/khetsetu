@@ -33,10 +33,11 @@ export const HUB_PRESETS = [
 ] as const;
 
 export const RECEIVING_HOURS_PRESETS = [
-  "06:00 – 14:00",
-  "08:00 – 18:00",
-  "05:00 – 21:00",
-  "24 hours",
+  "6–10 AM",
+  "10 AM–2 PM",
+  "2–6 PM",
+  "After 9 PM",
+  "Any time",
 ] as const;
 
 export function toLocationPayload(v: DeliveryLocationValues) {

@@ -1,6 +1,6 @@
 import { Suspense } from "react";
 import { LoginForm } from "./login-form";
-
+import Image from "next/image";
 export const metadata = { title: "Sign in" };
 
 export default function LoginPage() {
@@ -11,7 +11,7 @@ export default function LoginPage() {
       <section className="flex flex-col justify-between bg-primary p-12 text-on-primary">
 
         <div className="flex items-center gap-3">
-          <img
+          <Image
             src="/logo-mark.svg"
             alt="KhetSetu"
             width={40}
