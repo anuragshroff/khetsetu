@@ -10,6 +10,7 @@ use App\Models\HarvestForecast;
 use App\Models\ProduceLot;
 use App\Support\ApiResponse;
 use App\Support\Database\Schema as KS;
+use App\Support\Geo;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,13 @@ class MarketController extends BuyerController
             );
             foreach ($rows as $row) {
                 $coords[$row->id] = [(float) $row->lat, (float) $row->lng];
+            }
+        } else {
+            $stored = DB::table('buyer_delivery_locations')->where('buyer_id', $buyer->id)->whereNotNull('location')->pluck('location', 'id');
+            foreach ($stored as $id => $value) {
+                if ($p = Geo::decode($value)) {
+                    $coords[$id] = $p;
+                }
             }
         }
 
@@ -75,11 +83,8 @@ class MarketController extends BuyerController
                 'is_default' => $makeDefault,
             ]);
 
-            if (KS::isPostgres() && isset($data['latitude'], $data['longitude']) && $data['latitude'] !== null && $data['longitude'] !== null) {
-                DB::update(
-                    'UPDATE buyer_delivery_locations SET location = ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography WHERE id = ?',
-                    [(float) $data['longitude'], (float) $data['latitude'], $loc->id],
-                );
+            if (isset($data['latitude'], $data['longitude'])) {
+                Geo::set('buyer_delivery_locations', $loc->id, (float) $data['latitude'], (float) $data['longitude']);
             }
 
             return $loc;
@@ -136,11 +141,8 @@ class MarketController extends BuyerController
                 $loc->update($updates);
             }
 
-            if (KS::isPostgres() && isset($data['latitude'], $data['longitude']) && $data['latitude'] !== null && $data['longitude'] !== null) {
-                DB::update(
-                    'UPDATE buyer_delivery_locations SET location = ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography WHERE id = ?',
-                    [(float) $data['longitude'], (float) $data['latitude'], $loc->id],
-                );
+            if (isset($data['latitude'], $data['longitude'])) {
+                Geo::set('buyer_delivery_locations', $loc->id, (float) $data['latitude'], (float) $data['longitude']);
             }
         });
 
@@ -148,15 +150,9 @@ class MarketController extends BuyerController
 
         $lat = array_key_exists('latitude', $data) && $data['latitude'] !== null ? (float) $data['latitude'] : null;
         $lng = array_key_exists('longitude', $data) && $data['longitude'] !== null ? (float) $data['longitude'] : null;
-        if (($lat === null || $lng === null) && KS::isPostgres()) {
-            $pt = DB::selectOne(
-                'SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM buyer_delivery_locations WHERE id = ? AND location IS NOT NULL',
-                [$loc->id],
-            );
-            if ($pt) {
-                $lat ??= (float) $pt->lat;
-                $lng ??= (float) $pt->lng;
-            }
+        if (($lat === null || $lng === null) && ($pt = Geo::get('buyer_delivery_locations', $loc->id))) {
+            $lat ??= $pt[0];
+            $lng ??= $pt[1];
         }
 
         return ApiResponse::ok([
@@ -213,10 +209,8 @@ class MarketController extends BuyerController
 
         $rows = $lots->concat($forecasts)->filter(fn ($r) => $r['kg'] > 0);
         $km = [];
-        if ($lat !== null && KS::isPostgres() && $rows->isNotEmpty()) {
-            $km = DB::table('farms')->whereIn('id', $rows->pluck('farm.id')->unique())->whereNotNull('location')
-                ->selectRaw("id, round((ST_Distance(location, ST_SetSRID(ST_MakePoint({$lng}, {$lat}), 4326)::geography) / 1000)::numeric, 0) as km")
-                ->pluck('km', 'id')->map(fn ($v) => (float) $v)->all();
+        if ($lat !== null && $lng !== null && $rows->isNotEmpty()) {
+            $km = array_map(fn ($v) => round($v), Geo::distances('farms', $rows->pluck('farm.id'), $lat, $lng));
         }
         // Landed = farm-gate price (asking price, else nearest mandi modal) + shared-truck transport to the DC.
         $modal = $mandis->near($crop->id, $lat, $lng, 10)->avg('modal');

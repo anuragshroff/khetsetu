@@ -7,7 +7,7 @@ use App\Models\BuyerDemand;
 use App\Models\BuyerProfile;
 use App\Models\Order;
 use App\Models\Shipment;
-use App\Support\Database\Schema as KS;
+use App\Support\Geo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -38,11 +38,8 @@ abstract class BuyerController extends Controller
     protected function dcPoint(BuyerProfile $buyer): array
     {
         $dc = $buyer->deliveryLocations()->where('is_default', true)->first() ?? $buyer->deliveryLocations()->first();
-        if (! $dc || ! KS::isPostgres()) {
-            return [null, null];
-        }
-        $p = DB::selectOne('SELECT ST_Y(location::geometry) AS lat, ST_X(location::geometry) AS lng FROM buyer_delivery_locations WHERE id = ? AND location IS NOT NULL', [$dc->id]);
+        $p = $dc ? Geo::get('buyer_delivery_locations', $dc->id) : null;
 
-        return $p ? [(float) $p->lat, (float) $p->lng] : [null, null];
+        return $p ?? [null, null];
     }
 }

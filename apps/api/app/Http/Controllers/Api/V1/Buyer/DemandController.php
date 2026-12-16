@@ -56,7 +56,9 @@ class DemandController extends BuyerController
                 'delivery_location_id' => $data['delivery_location_id'], 'packaging' => $data['packaging'] ?? null,
                 'payment_terms' => $data['payment_terms'] ?? 'T+1 after delivery', 'allow_pooling' => $data['allow_pooling'] ?? true,
                 'match_radius_km' => $data['match_radius_km'] ?? 250, // measured to the delivery point; Nashik → Pune is ~150–210 km
-                'delivery_location' => KS::isPostgres() ? DB::raw("(select location from buyer_delivery_locations where id = '{$data['delivery_location_id']}')") : null,
+                'delivery_location' => KS::isPostgres()
+                    ? DB::raw("(select location from buyer_delivery_locations where id = '{$data['delivery_location_id']}')")
+                    : DB::table('buyer_delivery_locations')->where('id', $data['delivery_location_id'])->value('location'),
                 'status' => ($data['publish'] ?? false) ? 'published' : 'draft',
                 'published_at' => ($data['publish'] ?? false) ? now() : null,
             ]);

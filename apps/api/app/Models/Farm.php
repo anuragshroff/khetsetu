@@ -2,12 +2,12 @@
 
 namespace App\Models;
 
+use App\Support\Geo;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Facades\DB;
 
 class Farm extends Model
 {
@@ -17,13 +17,13 @@ class Farm extends Model
 
     protected $hidden = ['location'];
 
-    /** Keep the PostGIS point in sync with latitude/longitude. */
+    /** Keep the location point (PostGIS, or "lat,lng" text elsewhere) in sync with latitude/longitude. */
     protected static function booted(): void
     {
         static::saved(function (Farm $farm) {
-            if (DB::getDriverName() === 'pgsql' && $farm->latitude !== null && $farm->longitude !== null
+            if ($farm->latitude !== null && $farm->longitude !== null
                 && ($farm->wasRecentlyCreated || $farm->wasChanged(['latitude', 'longitude']))) {
-                DB::update('UPDATE farms SET location = ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography WHERE id = ?', [$farm->longitude, $farm->latitude, $farm->id]);
+                Geo::set('farms', $farm->id, (float) $farm->latitude, (float) $farm->longitude);
             }
         });
     }

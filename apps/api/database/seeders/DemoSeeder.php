@@ -22,6 +22,7 @@ use App\Models\TransportProvider;
 use App\Models\User;
 use App\Notifications\FarmerAlert;
 use App\Support\Database\Schema as KS;
+use App\Support\Geo;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -213,6 +214,13 @@ class DemoSeeder extends Seeder
                     WHERE d.id = m.buyer_demand_id
                       AND f.id = COALESCE((SELECT farm_id FROM produce_lots WHERE id = m.produce_lot_id), (SELECT farm_id FROM harvest_forecasts WHERE id = m.harvest_forecast_id))
                       AND f.location IS NOT NULL');
+            } else {
+                foreach (SupplyMatch::with('produceLot', 'harvestForecast', 'demand')->get() as $m) {
+                    $farmId = $m->produceLot?->farm_id ?? $m->harvestForecast?->farm_id;
+                    $to = Geo::decode($m->demand?->delivery_location);
+                    $km = $farmId && $to ? (Geo::distances('farms', [$farmId], $to[0], $to[1])[$farmId] ?? null) : null;
+                    $m->forceFill(['distance_km' => $km])->save();
+                }
             }
 
             // Mandi prices (F9, B12)
@@ -310,9 +318,7 @@ class DemoSeeder extends Seeder
 
     private function point(string $table, string $id, float $lat, float $lng, string $column = 'location'): void
     {
-        if (KS::isPostgres()) {
-            DB::update("UPDATE {$table} SET {$column} = ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography WHERE id = ?", [$lng, $lat, $id]);
-        }
+        Geo::set($table, $id, $lat, $lng, $column);
     }
 
     private function initials(FarmerProfile $f): string

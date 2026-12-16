@@ -4,6 +4,7 @@ namespace App\Domain\Pricing;
 
 use App\Models\Farm;
 use App\Support\Database\Schema as KS;
+use App\Support\Geo;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -36,18 +37,21 @@ class MandiNetEstimator
         if ($lat !== null && $lng !== null && KS::isPostgres()) {
             $latest->addSelect(DB::raw('round((ST_Distance(m.location, ST_SetSRID(ST_MakePoint('.$lng.', '.$lat.'), 4326)::geography) / 1000)::numeric, 0) as km'));
         } else {
-            $latest->addSelect(DB::raw('null as km'));
+            // Off PostgreSQL the market point is "lat,lng" text; the distance is computed below.
+            $latest->addSelect(DB::raw('null as km'), 'm.location as m_location');
         }
+        $from = $lat !== null && $lng !== null ? [$lat, $lng] : null;
 
         $cfg = config('khetsetu.mandi_costs');
 
         return $latest->get()
-            ->map(function ($r) use ($cfg) {
+            ->map(function ($r) use ($cfg, $from) {
                 $per = match ($r->unit) {
                     'quintal' => 100, 'tonne' => 1000, default => 1
                 };
                 $modal = (float) $r->modal_price / $per;
-                $km = $r->km === null ? null : (float) $r->km;
+                $km = $r->km !== null ? (float) $r->km : (isset($r->m_location) ? Geo::km(Geo::decode($r->m_location), $from) : null);
+                $km = $km === null ? null : round($km);
                 $net = $modal - $cfg['handling_per_kg'] - ($km ?? 0) * $cfg['transport_per_kg_per_km'];
 
                 return [

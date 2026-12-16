@@ -280,6 +280,27 @@ Highlights:
 - Postgres-only DDL is skipped on sqlite (`App\Support\Database\Schema`).
 - Models for every table live in `app/Models`. The `matches` table maps to `SupplyMatch`, because `match` is a PHP keyword.
 
+### MySQL / MariaDB (e.g. Hostinger shared hosting)
+
+PostgreSQL + PostGIS is the reference database, but the API also runs on MySQL 8 and MariaDB 10.11 (checked against MariaDB 10.11: migrations, seed, every portal and farmer endpoint, and the full quote → book → weigh → deliver → receive → pay flow). Set in `apps/api/.env`:
+
+```bash
+DB_CONNECTION=mariadb        # or mysql
+DB_HOST=localhost
+DB_PORT=3306
+DB_DATABASE=...
+DB_USERNAME=...
+DB_PASSWORD=...
+```
+
+Then `php artisan migrate --force`, `php artisan db:seed --force` (catalogue and settings), and the admin seeder above. Sessions, cache and queue already use the database, so Redis is not needed. PHP 8.3+ is required.
+
+What differs from PostgreSQL:
+
+- Points are stored as `"lat,lng"` text and distances are computed in PHP (`App\Support\Geo`, haversine). Both are straight-line distances and agree with PostGIS to within about 0.5% (for example 143.9 km vs 143.3 km for Sunita's farm to the Pune DC).
+- The PostgreSQL CHECK constraints and partial unique indexes (no overselling, one default delivery location, paid payouts need a UTR, and so on) are not created. The API validates the same rules, but the database itself no longer backs them up.
+- The 11 tests in `tests/Feature/Database` need PostgreSQL and skip otherwise.
+
 ### Settings
 
 Admin › Settings (AD5) stores platform rules in `system_settings` (`App\Support\Settings`). Matching weights, the offer TTL and the payout target are read by the app. The default radius, farmer auto-approval and truck cost split are stored, but nothing reads them yet.

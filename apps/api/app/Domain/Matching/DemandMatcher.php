@@ -8,10 +8,9 @@ use App\Models\HarvestForecast;
 use App\Models\ProduceLot;
 use App\Models\SupplyMatch;
 use App\Notifications\FarmerAlert;
-use App\Support\Database\Schema as KS;
+use App\Support\Geo;
 use App\Support\Settings;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 
 /**
  * PRD §14: finds verified farmers' lots (confirmed) and forecasts (provisional) for a requirement,
@@ -103,13 +102,9 @@ class DemandMatcher
     /** @return array<string, float> farm_id => km to the delivery point */
     private function distances(BuyerDemand $demand, array $farmIds): array
     {
-        if (! KS::isPostgres() || ! $farmIds) {
-            return [];
-        }
+        $to = $farmIds ? Geo::get('buyer_demands', $demand->id, 'delivery_location') : null;
 
-        return DB::table('farms')->whereIn('id', $farmIds)->whereNotNull('location')
-            ->selectRaw('id, ST_Distance(location, (select delivery_location from buyer_demands where id = ?)) / 1000 as km', [$demand->id])
-            ->pluck('km', 'id')->map(fn ($v) => round((float) $v, 2))->all();
+        return $to ? Geo::distances('farms', $farmIds, $to[0], $to[1]) : [];
     }
 
     private function score(BuyerDemand $demand, array $c, float $remaining): float

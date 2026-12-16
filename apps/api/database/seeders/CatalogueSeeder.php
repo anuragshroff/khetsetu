@@ -5,9 +5,8 @@ namespace Database\Seeders;
 use App\Models\Crop;
 use App\Models\Market;
 use App\Models\PriceSource;
-use App\Support\Database\Schema as KS;
+use App\Support\Geo;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\DB;
 
 /** Reference data needed in every environment: crop catalogue, mandis, price sources. */
 class CatalogueSeeder extends Seeder
@@ -39,9 +38,7 @@ class CatalogueSeeder extends Seeder
         ];
         foreach ($markets as [$name, $district, $lat, $lng]) {
             $market = Market::updateOrCreate(['name' => $name], ['district' => $district, 'state' => 'Maharashtra']);
-            if (KS::isPostgres()) {
-                DB::update('UPDATE markets SET location = ST_SetSRID(ST_MakePoint(?, ?), 4326)::geography WHERE id = ?', [$lng, $lat, $market->id]);
-            }
+            Geo::set('markets', $market->id, $lat, $lng);
         }
 
         PriceSource::updateOrCreate(['name' => 'AGMARKNET'], [

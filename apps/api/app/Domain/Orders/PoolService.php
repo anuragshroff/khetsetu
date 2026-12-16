@@ -10,6 +10,7 @@ use App\Models\TransportQuote;
 use App\Models\User;
 use App\Notifications\FarmerAlert;
 use App\Support\Database\Schema as KS;
+use App\Support\Geo;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -73,6 +74,14 @@ class PoolService
                 DB::update('UPDATE shipments s SET origin_location = h.location FROM collection_hubs h WHERE s.id = ? AND h.id = s.origin_hub_id', [$shipment->id]);
                 DB::update('UPDATE shipments s SET destination_location = d.delivery_location FROM buyer_demands d WHERE s.id = ? AND d.id = ?', [$shipment->id, $demand->id]);
                 DB::update('UPDATE shipments SET distance_km = round((ST_Distance(origin_location, destination_location) / 1000)::numeric, 2) WHERE id = ? AND origin_location IS NOT NULL AND destination_location IS NOT NULL', [$shipment->id]);
+            } else {
+                $from = $shipment->origin_hub_id ? Geo::get('collection_hubs', $shipment->origin_hub_id) : null;
+                $to = Geo::get('buyer_demands', $demand->id, 'delivery_location');
+                $shipment->forceFill([
+                    'origin_location' => $from ? Geo::encode(...$from) : null,
+                    'destination_location' => $to ? Geo::encode(...$to) : null,
+                    'distance_km' => Geo::km($from, $to),
+                ])->save();
             }
 
             $fulfilled = (float) Order::whereIn('match_id', $demand->matches()->select('id'))->whereNotIn('status', ['cancelled', 'rejected', 'pending_confirmation'])->sum('total_quantity');
