@@ -178,7 +178,17 @@ export function DashboardView() {
           }
           note={`${stats.orders} ${stats.orders === 1 ? "order" : "orders"}`}
           notePill
-          footer={<p className="text-caption text-muted">Produce + transport</p>}
+          footer={
+            stats.vs_mandi ? (
+              <p className={cn("text-caption", stats.vs_mandi.saved >= 0 ? "text-primary" : "text-muted")}>
+                {stats.vs_mandi.saved >= 0
+                  ? `${stats.vs_mandi.percent_below}% below mandi · ${formatINR(stats.vs_mandi.saved)} saved`
+                  : `${-stats.vs_mandi.percent_below}% above mandi (${formatINR(stats.vs_mandi.mandi_per_kg, 2)}/kg)`}
+              </p>
+            ) : (
+              <p className="text-caption text-muted">Produce + transport</p>
+            )
+          }
           icon={<IndianRupee size={18} strokeWidth={1.75} />}
         />
       </div>

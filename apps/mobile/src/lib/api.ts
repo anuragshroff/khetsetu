@@ -120,7 +120,23 @@ export type Dashboard = {
   active_orders: number;
   unread_notifications: number;
   offers: Offer[];
+  /** Sum of what locked orders earned over selling at the best nearby mandi; null when no mandi data. */
+  vs_mandi: { gain: number; orders: number } | null;
 };
+
+/** Locked price compared with the best nearby mandi, after transport and handling. Gain can be negative. */
+export type VsMandi = {
+  market: string;
+  km: number | null;
+  mandi_modal: number;
+  mandi_net_per_kg: number;
+  locked_price: number;
+  net_per_kg: number;
+  kg: number;
+  gain: number;
+  final: boolean;
+  observed_at: string | null;
+} | null;
 
 export type Order = {
   id: string;
@@ -143,6 +159,7 @@ export type Order = {
   payout_due: string | null;
   payout: { status: string; amount: number; paid_at: string | null } | null;
   shipment: { id: string; number: string; status: string; fill_percent: number | null; my_approval: string } | null;
+  vs_mandi: VsMandi;
 };
 
 export type Payout = {
@@ -164,6 +181,7 @@ export type Payout = {
   receipt_number: string | null;
   paid_at: string | null;
   delivery: { total_kg: number; location: string | null; delivered_at: string | null; grade: string | null; pool: { name: string; kg: number; me: boolean }[] } | null;
+  vs_mandi: VsMandi;
 };
 
 export type Shipment = {

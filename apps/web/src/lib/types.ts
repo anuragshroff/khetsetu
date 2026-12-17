@@ -33,7 +33,9 @@ export type DemandDetail = {
 export type Delivery = { number: string; status: string; crop: string; kg: number; farmers: number; from: string | null; to: string | null; pickup_at: string | null; expected_delivery: string | null; delivered_at: string | null };
 export type BuyerDashboard = {
   buyer: { name: string; short: string };
-  stats: { open_requirements: number; closing_this_week: number; secured_kg: number; needed_kg: number; secured_percent: number; farmers_matched: number; villages: number; avg_landed_per_kg: number | null; orders: number };
+  stats: { open_requirements: number; closing_this_week: number; secured_kg: number; needed_kg: number; secured_percent: number; farmers_matched: number; villages: number; avg_landed_per_kg: number | null; orders: number;
+    /** Landed cost vs buying the same crops at the mandi nearest the DC; null without mandi data. */
+    vs_mandi: { landed_per_kg: number; mandi_per_kg: number; percent_below: number; saved: number } | null };
   requirements: Demand[]; deliveries: Delivery[];
 };
 

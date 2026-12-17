@@ -1,6 +1,6 @@
 import type { BadgeTone } from '@/components/ui/badge';
-import { formatKg } from '@/theme';
-import type { Order } from './api';
+import { formatINR, formatKg } from '@/theme';
+import type { Order, VsMandi } from './api';
 
 const DAY = 86_400_000;
 
@@ -129,4 +129,14 @@ export function harvestBadge(status: string): { label: string; tone: BadgeTone }
     harvested: { label: 'Harvested', tone: 'neutral' },
   };
   return map[status] ?? { label: status, tone: 'neutral' };
+}
+
+/** Strip the "· Gultekdi" style suffix so the line stays short: "Pune mandi". */
+const mandiName = (market: string) => `${market.split('·')[0].trim()} mandi`;
+
+/** One honest line comparing the locked deal with selling at the best nearby mandi. */
+export function vsMandiLine(v: NonNullable<VsMandi>) {
+  if (v.gain > 0) return `${v.final ? '' : 'Expected '}${formatINR(v.gain)} more than ${mandiName(v.market)}`;
+  if (v.gain < 0) return `${formatINR(-v.gain)} less than ${mandiName(v.market)} today`;
+  return `Same as ${mandiName(v.market)}`;
 }

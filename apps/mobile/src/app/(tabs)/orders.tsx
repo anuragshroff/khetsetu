@@ -5,7 +5,7 @@ import { Pressable, View } from 'react-native';
 
 import { Badge, Card, Empty, QueryState, Screen, Segmented, Text } from '@/components/ui';
 import type { Order } from '@/lib/api';
-import { isClosed, orderBadge, orderTimeline, shortDate, weighNote, type TimelineStep } from '@/lib/format';
+import { isClosed, orderBadge, orderTimeline, shortDate, vsMandiLine, weighNote, type TimelineStep } from '@/lib/format';
 import { useOrders } from '@/lib/queries';
 import { formatINR, formatKg, useColors } from '@/theme';
 
@@ -68,9 +68,11 @@ export default function Orders() {
                     <Text variant="h3">{formatINR(o.amount)}</Text>
                   </View>
                   {note ? <Text variant="caption" tone="muted">{note}</Text> : null}
+                  {o.vs_mandi ? <Text variant="bodySmall" tone={o.vs_mandi.gain >= 0 ? 'success' : 'warning'}>{vsMandiLine(o.vs_mandi)}</Text> : null}
                   {o.shipment?.my_approval === 'pending' ? <Text variant="bodySmall" tone="primary">Shared truck needs your approval →</Text> : null}
                 </View>
               ) : null}
+              {paid && o.vs_mandi ? <Text variant="bodySmall" tone={o.vs_mandi.gain >= 0 ? 'success' : 'warning'}>{vsMandiLine(o.vs_mandi)}</Text> : null}
               {paid ? <Text variant="bodySmall" tone="primary">{formatINR(o.amount)} paid · see receipt →</Text> : null}
             </Card>
           </Pressable>

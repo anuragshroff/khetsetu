@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Buyer;
 
+use App\Domain\Pricing\MandiComparison;
 use App\Http\Presenters\FarmerPresenter as P;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -10,7 +11,7 @@ use Illuminate\Http\Request;
 /** B1 dashboard. */
 class DashboardController extends BuyerController
 {
-    public function __invoke(Request $request): JsonResponse
+    public function __invoke(Request $request, MandiComparison $mandi): JsonResponse
     {
         $buyer = $this->buyer($request);
         $active = $buyer->demands()->with('crop', 'deliveryLocation', 'variety')->withCount('matches')
@@ -39,6 +40,7 @@ class DashboardController extends BuyerController
                 'farmers_matched' => $orders->pluck('farmer_id')->unique()->count(),
                 'villages' => $orders->load('farmer')->pluck('farmer.village')->filter()->unique()->count(),
                 'avg_landed_per_kg' => $landed === null ? null : round($landed, 2),
+                'vs_mandi' => $mandi->forBuyer($buyer, $orders, ...$this->dcPoint($buyer)),
                 'orders' => $orders->count(),
             ],
             'requirements' => $active->take(6)->map(fn ($d) => Presenter::demand($d))->values(),

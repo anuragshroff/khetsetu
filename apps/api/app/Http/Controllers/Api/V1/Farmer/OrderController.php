@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api\V1\Farmer;
 
+use App\Domain\Pricing\MandiComparison;
 use App\Http\Presenters\FarmerPresenter as P;
 use App\Support\ApiResponse;
 use Illuminate\Http\JsonResponse;
@@ -12,22 +13,22 @@ class OrderController extends FarmerController
 {
     private const WITH = ['crop', 'buyer.deliveryLocations', 'agreement', 'payout', 'match.demand', 'shipmentMember.shipment.deliveryLocation'];
 
-    public function index(Request $request): JsonResponse
+    public function index(Request $request, MandiComparison $mandi): JsonResponse
     {
         $orders = $this->farmer($request)->orders()->with(self::WITH)->latest()->orderByDesc('order_number')->get();
 
-        return ApiResponse::ok($orders->map(fn ($o) => P::order($o))->values());
+        return ApiResponse::ok($orders->map(fn ($o) => P::order($o) + ['vs_mandi' => $mandi->forOrder($o)])->values());
     }
 
-    public function show(Request $request, string $number): JsonResponse
+    public function show(Request $request, string $number, MandiComparison $mandi): JsonResponse
     {
         $order = $this->farmer($request)->orders()->with(self::WITH)->where('order_number', $number)->firstOrFail();
 
-        return ApiResponse::ok(P::order($order));
+        return ApiResponse::ok(P::order($order) + ['vs_mandi' => $mandi->forOrder($order)]);
     }
 
     /** F5/F6: the settled payment with its deductions, the pool it travelled in, and receipt fields. */
-    public function payout(Request $request, string $number): JsonResponse
+    public function payout(Request $request, string $number, MandiComparison $mandi): JsonResponse
     {
         $farmer = $this->farmer($request)->load('user');
         $order = $farmer->orders()
@@ -58,6 +59,7 @@ class OrderController extends FarmerController
             'utr' => $payout->utr,
             'receipt_number' => $payout->receipt_number,
             'paid_at' => P::time($payout->paid_at),
+            'vs_mandi' => $mandi->forOrder($order),
             'delivery' => $shipment ? [
                 'total_kg' => P::kg($shipment->total_quantity),
                 'location' => $location?->label,

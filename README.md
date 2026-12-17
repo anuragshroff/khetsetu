@@ -10,6 +10,7 @@ KhetSetu matches expected harvests with real buyer demand before the harvest. It
 - [Repository layout](#repository-layout)
 - [Quick start](#quick-start)
 - [Demo accounts](#demo-accounts)
+- [Locked price vs mandi](#locked-price-vs-mandi)
 - [Architecture](#architecture)
 - [API reference](#api-reference)
 - [Database](#database)
@@ -140,6 +141,38 @@ Run `php artisan migrate:fresh --seed` to reset the scenario, for example after 
 
 ---
 
+## Locked price vs mandi
+
+Price charts, crop doctors and farm diaries tell a farmer what *might* happen. KhetSetu shows what the locked deal *did* earn, compared with the farmer's real alternative: taking the same produce to the best nearby mandi on that day.
+
+For each order, `App\Domain\Pricing\MandiComparison`:
+
+1. Finds the best mandi for the crop near the farm, using the latest AGMARKNET modal price. "Best" means the highest net after costs (`MandiNetEstimator`).
+2. Gets the mandi net per kg: modal − handling (₹1.00/kg) − distance × ₹0.025/kg/km. Both rates are set in `config/khetsetu.php`.
+3. Gets the KhetSetu net per kg: the paid payout ÷ weighed kg once paid (`final: true`), or the estimated net from the match before that.
+4. Calculates gain = (KhetSetu net − mandi net) × kg, rounded to whole rupees. **A gain can be negative.** The app then says "₹X less than … mandi today" and does not hide it.
+
+| Where | Field | Shown as |
+|---|---|---|
+| `GET farmer/orders`, `GET farmer/orders/{number}` | `vs_mandi` per order: `market, km, mandi_modal, mandi_net_per_kg, locked_price, net_per_kg, kg, gain, final, observed_at` | F4 order cards: "Expected ₹1,337 more than Nashik mandi" |
+| `GET farmer/orders/{number}/payout` | `vs_mandi` (same shape) | F5 payment: a "Locked price vs mandi" card with both rates per kg |
+| `GET farmer/dashboard` | `vs_mandi: {gain, orders}`, the total over all orders that have a comparison | F1 home: "₹74 more than selling at the mandi" under secured income |
+| `GET buyer/dashboard` | `stats.vs_mandi: {landed_per_kg, mandi_per_kg, percent_below, saved}`. The mandi side is the modal at the mandi nearest the DC + handling + transport to the DC | B1 "Avg landed cost": "11% below mandi · ₹5,176 saved" |
+
+`vs_mandi` is `null` if the crop has no mandi price, or if the order is cancelled or rejected.
+
+Demo values after `migrate:fresh --seed`:
+
+| Order | Farmer | Locked | Best mandi | Gain |
+|---|---|---|---|---|
+| ORD-0142 (paid) | Ramesh | ₹19.50/kg | Pune · Gultekdi, 151 km | ₹74 |
+| ORD-0146 | Sunita | ₹18.00/kg onion | Nashik, 27 km | ₹1,337 |
+| ORD-0147 | Vijay | ₹18.00/kg onion | Nashik, 28 km | ₹1,048 |
+
+FreshMart's buyer dashboard shows a landed cost of ₹19.21/kg, against ₹21.52/kg at the mandi.
+
+---
+
 ## Architecture
 
 ### API (`apps/api`)
@@ -206,7 +239,7 @@ All farmer routes are scoped to the signed-in farmer and return **409** until on
 | Endpoint | Notes |
 |---|---|
 | `POST farmers/onboarding` | |
-| `GET farmer/dashboard` | |
+| `GET farmer/dashboard` | `vs_mandi` is the total gain over the mandi |
 | `GET`, `POST farmer/farms` | |
 | `GET farmer/demand` | |
 | `GET`, `POST`, `PATCH harvest-forecasts` | |
@@ -214,8 +247,8 @@ All farmer routes are scoped to the signed-in farmer and return **409** until on
 | `POST farmer/offers/{id}/accept` | Honours `Idempotency-Key`; opens an order in `pending_confirmation` and reserves stock |
 | `POST farmer/offers/{id}/reject` | |
 | `POST farmer/offers/{id}/counter` | |
-| `GET farmer/orders` | |
-| `GET farmer/orders/{number}/payout` | |
+| `GET farmer/orders`, `GET farmer/orders/{number}` | Each order has `vs_mandi`. See [Locked price vs mandi](#locked-price-vs-mandi) |
+| `GET farmer/orders/{number}/payout` | Includes `vs_mandi` |
 | `GET farmer/shipments/{id}` | |
 | `POST farmer/shipments/{id}/respond` | |
 | `GET`, `PATCH farmer/preferences` | |
@@ -228,7 +261,7 @@ All farmer routes are scoped to the signed-in farmer and return **409** until on
 
 | Resource | Actions |
 |---|---|
-| `dashboard` | |
+| `dashboard` | `stats.vs_mandi`: landed cost vs the mandi nearest the DC |
 | `delivery-locations` | |
 | `supply` | Lots + forecasts within a radius of the DC, with landed cost |
 | `prices` | Mandis vs pooled landed cost |
@@ -332,7 +365,7 @@ Seeders are safe to re-run.
 ## Checks
 
 ```bash
-# API: 95 tests. The 11 in tests/Feature/Database need Postgres (khetsetu_test on :5433) and skip otherwise.
+# API: 108 tests. The 11 in tests/Feature/Database need Postgres (khetsetu_test on :5433) and skip otherwise.
 cd apps/api && php artisan test
 
 # One-time setup for the Postgres test database

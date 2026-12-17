@@ -42,6 +42,11 @@ export default function Home() {
         <Text variant="caption" tone="onPrimary">
           After transport, packaging and handling · {q.data.confirmed_orders} {q.data.confirmed_orders === 1 ? 'order' : 'orders'} confirmed
         </Text>
+        {q.data.vs_mandi && q.data.vs_mandi.gain > 0 ? (
+          <Text variant="bodySmall" tone="onPrimary" style={{ marginTop: 8, fontWeight: '600' }}>
+            {`${formatINR(q.data.vs_mandi.gain)} more than selling at the mandi`}
+          </Text>
+        ) : null}
       </Card>
 
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>

@@ -232,6 +232,14 @@ class DemoSeeder extends Seeder
                 );
             }
 
+            // Onion: Lasalgaon and Pimpalgaon are the big Nashik onion mandis (₹/quintal, mid-January levels).
+            foreach ([['Lasalgaon', 1450, 1750, 1580], ['Pimpalgaon', 1500, 1800, 1620], ['Nashik', 1500, 1850, 1650], ['Pune · Gultekdi', 1700, 2100, 1850]] as [$market, $min, $max, $modal]) {
+                DB::table('market_prices')->updateOrInsert(
+                    ['crop_id' => $this->onion->id, 'market_id' => Market::where('name', $market)->value('id'), 'source_id' => $agmarknet->id, 'price_type' => 'modal', 'observed_at' => '2027-01-13 00:00:00'],
+                    ['id' => (string) str()->uuid7(), 'minimum_price' => $min, 'maximum_price' => $max, 'modal_price' => $modal, 'unit' => 'quintal', 'currency' => 'INR', 'quality_status' => 'verified', 'fetched_at' => '2027-01-14 06:00:00', 'created_at' => now(), 'updated_at' => now()],
+                );
+            }
+
             $ramesh->user->notificationPreference()->updateOrCreate([], ['sms' => true, 'whatsapp' => true, 'voice_call' => false, 'share_farm_location' => true]);
 
             // F13: Ramesh's notifications (recreated on every seed so the "10 min ago" times stay fresh).
