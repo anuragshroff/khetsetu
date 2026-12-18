@@ -34,6 +34,7 @@ class CatalogueSeeder extends Seeder
             ['Lasalgaon', 'Nashik', 20.1500, 74.2300],
             ['Nashik', 'Nashik', 19.9975, 73.7898],
             ['Pune · Gultekdi', 'Pune', 18.4900, 73.8650],
+            ['Pune · Moshi', 'Pune', 18.6760, 73.8490],
             ['Vashi (APMC Navi Mumbai)', 'Thane', 19.0790, 73.0080],
         ];
         foreach ($markets as [$name, $district, $lat, $lng]) {

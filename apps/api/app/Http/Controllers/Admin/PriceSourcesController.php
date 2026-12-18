@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
+use App\Domain\Pricing\AgmarknetSync;
 use App\Http\Controllers\Controller;
 use App\Models\Crop;
 use App\Models\Market;
@@ -19,8 +20,8 @@ use Inertia\Response;
 
 /**
  * AD7 · Market price sources: where mandi prices come from, how fresh they are, a quality check on recent rows and
- * manual entry for sources without a feed. There is no AGMARKNET/eNAM fetch job yet, so "last synced" only moves
- * when a sync or import writes it.
+ * manual entry for sources without a feed. AGMARKNET is fetched by `agmarknet:sync` (scheduled, or "Sync now" here).
+ * eNAM has no fetch job yet.
  */
 class PriceSourcesController extends Controller
 {
@@ -93,6 +94,18 @@ class PriceSourcesController extends Controller
         Audit::record('price_source.updated', $source, $before, $source->only('name', 'source_type', 'source_url', 'update_frequency', 'active'));
 
         return back();
+    }
+
+    /** "Sync now" for the AGMARKNET feed. The result shows on the source card and in recent imports. */
+    public function sync(PriceSource $source, AgmarknetSync $sync): RedirectResponse
+    {
+        abort_unless($source->source_type === 'agmarknet', 422, 'Only AGMARKNET sources have a feed to sync.');
+        $import = $sync->run($source);
+        Audit::record('price_source.synced', $source, null, $import->only('status', 'rows_total', 'rows_imported', 'rows_failed'));
+
+        return $import->status === 'completed'
+            ? back()
+            : back()->withErrors(['sync' => $import->errors['message'] ?? 'AGMARKNET sync failed.']);
     }
 
     /** Manual entry: one observed mandi price, ₹ per quintal as published by APMCs. */

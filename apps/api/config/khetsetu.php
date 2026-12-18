@@ -30,6 +30,35 @@ return [
         'transport_per_kg_per_km' => 0.025, // small pickup, part load
     ],
 
+    // Daily mandi prices from AGMARKNET, published on data.gov.in ("Current Daily Price of Various Commodities from
+    // Various Markets (Mandi)"). Get a free key from your data.gov.in profile. Sync is off until DATA_GOV_IN_KEY is set.
+    'agmarknet' => [
+        'key' => env('DATA_GOV_IN_KEY'),
+        'url' => env('AGMARKNET_URL', 'https://api.data.gov.in/resource/9ef84268-d588-465a-a308-a864a43d0070'),
+        'states' => array_values(array_filter(array_map('trim', explode(',', (string) env('AGMARKNET_STATES', 'Maharashtra'))))),
+        'page_size' => (int) env('AGMARKNET_PAGE_SIZE', 500),
+        // Our crop code => AGMARKNET commodity names (matched exactly, ignoring case).
+        'commodities' => [
+            'TOM' => ['Tomato'],
+            'ONI' => ['Onion'],
+            'POT' => ['Potato'],
+            'CHI' => ['Green Chilli'],
+            'CAU' => ['Cauliflower'],
+            'GRA' => ['Grapes'],
+            'POM' => ['Pomegranate'],
+        ],
+        // Our market name => AGMARKNET market names. Feed rows for other markets are counted as unmapped and skipped,
+        // because a market needs a location before distances and net prices work. Add the market and a line here.
+        'markets' => [
+            'Pune · Gultekdi' => ['Pune'],
+            'Pune · Moshi' => ['Pune(Moshi)'],
+            'Lasalgaon' => ['Lasalgaon', 'Lasalgaon(Niphad)', 'Lasalgaon(Vinchur)'],
+            'Pimpalgaon' => ['Pimpalgaon', 'Pimpalgaon Baswant(Saykheda)'],
+            'Nashik' => ['Nashik'],
+            'Vashi (APMC Navi Mumbai)' => ['Mumbai', 'Vashi New Mumbai', 'Mumbai- Fruit Market'],
+        ],
+    ],
+
     // A farmer hiring a pickup alone (F11 "a truck for your 300 kg alone would cost about …").
     'solo_trip_rate_per_km' => 4.5,
 

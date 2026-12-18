@@ -52,6 +52,7 @@ Route::middleware(['auth', 'verified', 'role:admin'])->prefix('admin')->name('ad
     Route::get('price-sources', [PriceSourcesController::class, 'index'])->name('price-sources');
     Route::post('price-sources', [PriceSourcesController::class, 'store'])->name('price-sources.store');
     Route::patch('price-sources/{source}', [PriceSourcesController::class, 'update'])->name('price-sources.update');
+    Route::post('price-sources/{source}/sync', [PriceSourcesController::class, 'sync'])->name('price-sources.sync');
     Route::post('price-sources/prices', [PriceSourcesController::class, 'storePrice'])->name('price-sources.prices.store');
     Route::patch('price-sources/prices/{price}', [PriceSourcesController::class, 'reviewPrice'])->name('price-sources.prices.review');
 

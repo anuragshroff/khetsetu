@@ -1,8 +1,8 @@
 // AD7 · Market price sources
-import { Head, router, useForm } from '@inertiajs/react';
-import { AlertTriangle, Plus } from 'lucide-react';
-import { useState } from 'react';
-import { toast } from 'sonner';
+import { Head, router, useForm } from "@inertiajs/react";
+import { AlertTriangle, Plus } from "lucide-react";
+import { useState } from "react";
+import { toast } from "sonner";
 import {
     Field,
     Filters,
@@ -18,15 +18,15 @@ import {
     label,
     rupees,
     timeAgo,
-} from '@/components/admin/ui';
-import { Button } from '@/components/ui/button';
+} from "@/components/admin/ui";
+import { Button } from "@/components/ui/button";
 import {
     Dialog,
     DialogContent,
     DialogFooter,
     DialogHeader,
     DialogTitle,
-} from '@/components/ui/dialog';
+} from "@/components/ui/dialog";
 
 type Source = {
     id: string;
@@ -66,17 +66,17 @@ type Price = {
 type Option = { id: string; name: string };
 
 const typeLabel: Record<string, string> = {
-    agmarknet: 'AGMARKNET',
-    enam: 'eNAM',
-    official_publication: 'Official publication',
-    operator: 'Operator',
-    manual: 'Manual entry',
+    agmarknet: "AGMARKNET",
+    enam: "eNAM",
+    official_publication: "Official publication",
+    operator: "Operator",
+    manual: "Manual entry",
 };
 
 /** A daily source with nothing observed for 2+ days is stale. */
 const stale = (s: Source) =>
     s.active &&
-    s.update_frequency === 'daily' &&
+    s.update_frequency === "daily" &&
     (!s.latest_observed_at ||
         Date.now() - new Date(s.latest_observed_at).getTime() > 2 * 86400000);
 
@@ -97,8 +97,9 @@ export default function PriceSources({
     types: string[];
     filters: { quality: string | null };
 }) {
-    const [editing, setEditing] = useState<Source | 'new' | null>(null);
+    const [editing, setEditing] = useState<Source | "new" | null>(null);
     const [entering, setEntering] = useState(false);
+    const [syncing, setSyncing] = useState<string | null>(null);
     const staleCount = sources.filter(stale).length;
 
     return (
@@ -121,7 +122,7 @@ export default function PriceSources({
                             <Button
                                 size="lg"
                                 className="h-11 rounded-full px-5"
-                                onClick={() => setEditing('new')}
+                                onClick={() => setEditing("new")}
                             >
                                 <Plus className="size-4" /> Add source
                             </Button>
@@ -134,7 +135,7 @@ export default function PriceSources({
                         <AlertTriangle className="mt-0.5 size-4 shrink-0" />
                         <p>
                             {staleCount} daily source
-                            {staleCount === 1 ? ' has' : 's have'} no prices
+                            {staleCount === 1 ? " has" : "s have"} no prices
                             from the last 2 days. Farmers may be shown old mandi
                             rates. There is no automatic AGMARKNET fetch yet, so
                             enter today’s rates by hand or run an import.
@@ -155,11 +156,11 @@ export default function PriceSources({
                                     </p>
                                     <p className="text-sm text-muted-foreground">
                                         {typeLabel[s.source_type] ??
-                                            label(s.source_type)}{' '}
-                                        ·{' '}
+                                            label(s.source_type)}{" "}
+                                        ·{" "}
                                         {s.update_frequency
                                             ? label(s.update_frequency)
-                                            : 'No schedule'}
+                                            : "No schedule"}
                                     </p>
                                 </div>
                                 {stale(s) ? (
@@ -169,7 +170,7 @@ export default function PriceSources({
                                 ) : (
                                     <StatusPill
                                         status={
-                                            s.active ? 'active' : 'inactive'
+                                            s.active ? "active" : "inactive"
                                         }
                                     />
                                 )}
@@ -188,7 +189,7 @@ export default function PriceSources({
                                     <dd>
                                         {s.latest_observed_at
                                             ? date(s.latest_observed_at)
-                                            : '—'}
+                                            : "—"}
                                     </dd>
                                 </div>
                                 <div className="col-span-2">
@@ -198,7 +199,7 @@ export default function PriceSources({
                                     <dd>
                                         {s.last_synced_at
                                             ? `${dateTime(s.last_synced_at)} (${timeAgo(s.last_synced_at)})`
-                                            : 'Never'}
+                                            : "Never"}
                                     </dd>
                                 </div>
                             </dl>
@@ -217,13 +218,45 @@ export default function PriceSources({
                                     >
                                         {s.source_url.replace(
                                             /^https?:\/\//,
-                                            '',
+                                            "",
                                         )}
                                     </a>
                                 ) : (
                                     <span />
                                 )}
                                 <div className="flex shrink-0 gap-1">
+                                    {s.source_type === "agmarknet" && (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            disabled={syncing === s.id}
+                                            onClick={() => {
+                                                setSyncing(s.id);
+                                                router.post(
+                                                    `/admin/price-sources/${s.id}/sync`,
+                                                    {},
+                                                    {
+                                                        preserveScroll: true,
+                                                        onSuccess: () =>
+                                                            toast.success(
+                                                                `${s.name} synced`,
+                                                            ),
+                                                        onError: (e) =>
+                                                            toast.error(
+                                                                e.sync ??
+                                                                    "Sync failed",
+                                                            ),
+                                                        onFinish: () =>
+                                                            setSyncing(null),
+                                                    },
+                                                );
+                                            }}
+                                        >
+                                            {syncing === s.id
+                                                ? "Syncing…"
+                                                : "Sync now"}
+                                        </Button>
+                                    )}
                                     <Button
                                         variant="ghost"
                                         size="sm"
@@ -235,13 +268,13 @@ export default function PriceSources({
                                                     preserveScroll: true,
                                                     onSuccess: () =>
                                                         toast.success(
-                                                            `${s.name} ${s.active ? 'paused' : 'turned on'}`,
+                                                            `${s.name} ${s.active ? "paused" : "turned on"}`,
                                                         ),
                                                 },
                                             )
                                         }
                                     >
-                                        {s.active ? 'Pause' : 'Turn on'}
+                                        {s.active ? "Pause" : "Turn on"}
                                     </Button>
                                     <Button
                                         variant="ghost"
@@ -263,28 +296,28 @@ export default function PriceSources({
                             param="quality"
                             value={filters.quality}
                             options={[
-                                { value: null, label: 'All' },
-                                { value: 'unverified', label: 'To check' },
-                                { value: 'verified', label: 'Verified' },
-                                { value: 'rejected', label: 'Rejected' },
+                                { value: null, label: "All" },
+                                { value: "unverified", label: "To check" },
+                                { value: "verified", label: "Verified" },
+                                { value: "rejected", label: "Rejected" },
                             ]}
                         />
                     }
                 >
                     <Table
                         head={[
-                            'Date',
-                            'Crop',
-                            'Mandi',
-                            'Source',
-                            'Min – max (₹/q)',
-                            'Modal (₹/q)',
-                            'Check',
-                            '',
+                            "Date",
+                            "Crop",
+                            "Mandi",
+                            "Source",
+                            "Min – max (₹/q)",
+                            "Modal (₹/q)",
+                            "Check",
+                            "",
                         ]}
                         empty={
                             prices.length === 0
-                                ? 'No prices match this filter.'
+                                ? "No prices match this filter."
                                 : undefined
                         }
                     >
@@ -298,7 +331,7 @@ export default function PriceSources({
                                     {p.market}
                                     {p.district && (
                                         <span className="text-muted-foreground">
-                                            {' '}
+                                            {" "}
                                             · {p.district}
                                         </span>
                                     )}
@@ -309,11 +342,11 @@ export default function PriceSources({
                                 <td className="num px-5 text-muted-foreground">
                                     {p.min !== null || p.max !== null
                                         ? `${rupees(p.min)} – ${rupees(p.max)}`
-                                        : '—'}
+                                        : "—"}
                                 </td>
                                 <td className="num px-5 font-medium">
                                     {rupees(p.modal)}
-                                    {p.unit !== 'quintal' && (
+                                    {p.unit !== "quintal" && (
                                         <span className="text-muted-foreground">
                                             /{p.unit}
                                         </span>
@@ -323,24 +356,24 @@ export default function PriceSources({
                                     <StatusPill status={p.quality_status} />
                                 </td>
                                 <td className="px-5 text-right whitespace-nowrap">
-                                    {p.quality_status !== 'verified' && (
+                                    {p.quality_status !== "verified" && (
                                         <Button
                                             variant="ghost"
                                             size="sm"
                                             onClick={() =>
-                                                review(p, 'verified')
+                                                review(p, "verified")
                                             }
                                         >
                                             Verify
                                         </Button>
                                     )}
-                                    {p.quality_status !== 'rejected' && (
+                                    {p.quality_status !== "rejected" && (
                                         <Button
                                             variant="ghost"
                                             size="sm"
                                             className="text-destructive"
                                             onClick={() =>
-                                                review(p, 'rejected')
+                                                review(p, "rejected")
                                             }
                                         >
                                             Reject
@@ -355,17 +388,17 @@ export default function PriceSources({
                 <Panel title="Imports">
                     <Table
                         head={[
-                            'Started',
-                            'Source',
-                            'Status',
-                            'Rows',
-                            'Imported',
-                            'Failed',
-                            'Finished',
+                            "Started",
+                            "Source",
+                            "Status",
+                            "Rows",
+                            "Imported",
+                            "Failed",
+                            "Finished",
                         ]}
                         empty={
                             imports.length === 0
-                                ? 'No imports have run yet.'
+                                ? "No imports have run yet."
                                 : undefined
                         }
                     >
@@ -403,8 +436,8 @@ export default function PriceSources({
                 <DialogContent>
                     {editing !== null && (
                         <SourceForm
-                            key={editing === 'new' ? 'new' : editing.id}
-                            source={editing === 'new' ? null : editing}
+                            key={editing === "new" ? "new" : editing.id}
+                            source={editing === "new" ? null : editing}
                             types={types}
                             onDone={() => setEditing(null)}
                         />
@@ -428,7 +461,7 @@ export default function PriceSources({
     );
 }
 
-function review(p: Price, quality_status: 'verified' | 'rejected') {
+function review(p: Price, quality_status: "verified" | "rejected") {
     router.patch(
         `/admin/price-sources/prices/${p.id}`,
         { quality_status },
@@ -450,10 +483,10 @@ function SourceForm({
     onDone: () => void;
 }) {
     const form = useForm({
-        name: source?.name ?? '',
-        source_type: source?.source_type ?? 'manual',
-        source_url: source?.source_url ?? '',
-        update_frequency: source?.update_frequency ?? 'manual',
+        name: source?.name ?? "",
+        source_type: source?.source_type ?? "manual",
+        source_url: source?.source_url ?? "",
+        update_frequency: source?.update_frequency ?? "manual",
         active: source?.active ?? true,
     });
     const submit = (e: React.FormEvent) => {
@@ -466,20 +499,20 @@ function SourceForm({
             ),
         };
         if (source) form.patch(`/admin/price-sources/${source.id}`, opts);
-        else form.post('/admin/price-sources', opts);
+        else form.post("/admin/price-sources", opts);
     };
 
     return (
         <form onSubmit={submit} className="space-y-4">
             <DialogHeader>
                 <DialogTitle>
-                    {source ? `Edit ${source.name}` : 'Add price source'}
+                    {source ? `Edit ${source.name}` : "Add price source"}
                 </DialogTitle>
             </DialogHeader>
             <Field label="Name" error={form.errors.name}>
                 <input
                     value={form.data.name}
-                    onChange={(e) => form.setData('name', e.target.value)}
+                    onChange={(e) => form.setData("name", e.target.value)}
                     className={inputClass}
                     required
                 />
@@ -489,7 +522,7 @@ function SourceForm({
                     <select
                         value={form.data.source_type}
                         onChange={(e) =>
-                            form.setData('source_type', e.target.value)
+                            form.setData("source_type", e.target.value)
                         }
                         className={inputClass}
                     >
@@ -504,7 +537,7 @@ function SourceForm({
                     <select
                         value={form.data.update_frequency}
                         onChange={(e) =>
-                            form.setData('update_frequency', e.target.value)
+                            form.setData("update_frequency", e.target.value)
                         }
                         className={inputClass}
                     >
@@ -518,7 +551,7 @@ function SourceForm({
                 <input
                     type="url"
                     value={form.data.source_url}
-                    onChange={(e) => form.setData('source_url', e.target.value)}
+                    onChange={(e) => form.setData("source_url", e.target.value)}
                     className={inputClass}
                     placeholder="https://"
                 />
@@ -527,7 +560,7 @@ function SourceForm({
                 <input
                     type="checkbox"
                     checked={form.data.active}
-                    onChange={(e) => form.setData('active', e.target.checked)}
+                    onChange={(e) => form.setData("active", e.target.checked)}
                     className="size-4 accent-primary"
                 />
                 Active
@@ -557,27 +590,27 @@ function PriceForm({
 }) {
     const form = useForm({
         source_id:
-            sources.find((s) => s.source_type === 'manual')?.id ??
+            sources.find((s) => s.source_type === "manual")?.id ??
             sources[0]?.id ??
-            '',
-        crop_id: crops[0]?.id ?? '',
-        market_id: markets[0]?.id ?? '',
-        minimum_price: '',
-        maximum_price: '',
-        modal_price: '',
-        observed_on: new Date().toLocaleDateString('en-CA', {
-            timeZone: 'Asia/Kolkata',
+            "",
+        crop_id: crops[0]?.id ?? "",
+        market_id: markets[0]?.id ?? "",
+        minimum_price: "",
+        maximum_price: "",
+        modal_price: "",
+        observed_on: new Date().toLocaleDateString("en-CA", {
+            timeZone: "Asia/Kolkata",
         }),
     });
     const submit = (e: React.FormEvent) => {
         e.preventDefault();
-        form.post('/admin/price-sources/prices', {
+        form.post("/admin/price-sources/prices", {
             preserveScroll: true,
-            onSuccess: () => (toast.success('Price saved'), onDone()),
+            onSuccess: () => (toast.success("Price saved"), onDone()),
         });
     };
     const select = (
-        key: 'source_id' | 'crop_id' | 'market_id',
+        key: "source_id" | "crop_id" | "market_id",
         opts: Option[],
         text: string,
     ) => (
@@ -607,15 +640,15 @@ function PriceForm({
                 it.
             </p>
             <div className="grid gap-4 sm:grid-cols-2">
-                {select('crop_id', crops, 'Crop')}
-                {select('market_id', markets, 'Mandi')}
-                {select('source_id', sources, 'Source')}
+                {select("crop_id", crops, "Crop")}
+                {select("market_id", markets, "Mandi")}
+                {select("source_id", sources, "Source")}
                 <Field label="Date" error={form.errors.observed_on}>
                     <input
                         type="date"
                         value={form.data.observed_on}
                         onChange={(e) =>
-                            form.setData('observed_on', e.target.value)
+                            form.setData("observed_on", e.target.value)
                         }
                         className={inputClass}
                     />
@@ -629,7 +662,7 @@ function PriceForm({
                         step="0.01"
                         value={form.data.minimum_price}
                         onChange={(e) =>
-                            form.setData('minimum_price', e.target.value)
+                            form.setData("minimum_price", e.target.value)
                         }
                         className={inputClass}
                     />
@@ -641,7 +674,7 @@ function PriceForm({
                         step="0.01"
                         value={form.data.maximum_price}
                         onChange={(e) =>
-                            form.setData('maximum_price', e.target.value)
+                            form.setData("maximum_price", e.target.value)
                         }
                         className={inputClass}
                     />
@@ -653,7 +686,7 @@ function PriceForm({
                         step="0.01"
                         value={form.data.modal_price}
                         onChange={(e) =>
-                            form.setData('modal_price', e.target.value)
+                            form.setData("modal_price", e.target.value)
                         }
                         className={inputClass}
                         required

@@ -13,7 +13,7 @@ KhetSetu matches expected harvests with real buyer demand before the harvest. It
 - [Locked price vs mandi](#locked-price-vs-mandi)
 - [Architecture](#architecture)
 - [API reference](#api-reference)
-- [Database](#database)
+- [Database](#database) (incl. [live mandi prices](#live-mandi-prices-agmarknet))
 - [Feature status](#feature-status)
 - [Checks](#checks)
 
@@ -334,6 +334,33 @@ What differs from PostgreSQL:
 - The PostgreSQL CHECK constraints and partial unique indexes (no overselling, one default delivery location, paid payouts need a UTR, and so on) are not created. The API validates the same rules, but the database itself no longer backs them up.
 - The 11 tests in `tests/Feature/Database` need PostgreSQL and skip otherwise.
 
+### Live mandi prices (AGMARKNET)
+
+Mandi prices come from AGMARKNET through the data.gov.in API ("Current Daily Price of Various Commodities from Various Markets (Mandi)", Ministry of Agriculture). The feed holds **today's** prices only, and mandis report through the day.
+
+1. Get a free API key: sign in at [data.gov.in](https://data.gov.in) and open *My Account › Generate Key*. (The public sample key returns only 10 rows per request.)
+2. Add it to `apps/api/.env`. Never commit it.
+   ```bash
+   DATA_GOV_IN_KEY=your-key
+   AGMARKNET_STATES=Maharashtra   # comma-separated
+   ```
+3. Run it once with `php artisan agmarknet:sync`, or click **Sync now** on Admin › Price sources (AD7).
+4. After that, the scheduler syncs at 09:15, 12:15, 15:15, 18:15 and 21:15 IST. On a server, add one cron entry (in hPanel › Cron Jobs on Hostinger):
+   ```bash
+   * * * * * cd /path/to/apps/api && php artisan schedule:run >> /dev/null 2>&1
+   ```
+
+How `App\Domain\Pricing\AgmarknetSync` works:
+
+- It stores only the crops and mandis mapped in `config/khetsetu.php` › `agmarknet`, for example `Pune · Gultekdi => ['Pune']` and `Pune · Moshi => ['Pune(Moshi)']`.
+- Rows for other mandis are skipped and listed as "unmapped" in the command output and the import log. To use one, add the mandi with its location to `CatalogueSeeder` and add a line to the config map.
+- If the feed lists several varieties of one crop at one mandi on one day, the highest modal price is kept. This makes the mandi side as strong as possible, so "more than the mandi" is never overstated.
+- New rows are `unverified`. AD7 can verify or reject them, and rejected rows are not used for net prices. A re-run on the same day updates rows in place.
+- Every run is logged in `price_history_imports`. A failure (no key, bad key, API down) is written to the source's `last_error`, which AD7 shows.
+- Manual entry on AD7 still works as a fallback.
+
+The demo seed's prices are dated 13 Jan 2027 (the demo's "today"), so on a seeded database they stay the latest. Real synced prices take over on a database without demo data.
+
 ### Settings
 
 Admin › Settings (AD5) stores platform rules in `system_settings` (`App\Support\Settings`). Matching weights, the offer TTL and the payout target are read by the app. The default radius, farmer auto-approval and truck cost split are stored, but nothing reads them yet.
@@ -356,7 +383,7 @@ Seeders are safe to re-run.
 | Area | Status |
 |---|---|
 | **API** | All endpoints in the [API reference](#api-reference) are implemented |
-| **Admin** | Every frame is built: AD1 overview, AD2 verification review (approve/reject farmers, buyers, organisations, transporters), AD3 users (search, suspend, grant admin), AD4 disputes (investigate, release or reduce the held payout), AD5 settings, AD6 crop catalogue, AD7 price sources (manual entry, price quality check), AD8 orders & audit log. Every admin action is written to `audit_logs`. Sign-in only, with no self sign-up |
+| **Admin** | Every frame is built: AD1 overview, AD2 verification review (approve/reject farmers, buyers, organisations, transporters), AD3 users (search, suspend, grant admin), AD4 disputes (investigate, release or reduce the held payout), AD5 settings, AD6 crop catalogue, AD7 price sources (live AGMARKNET sync with "Sync now", manual entry, price quality check), AD8 orders & audit log. Every admin action is written to `audit_logs`. Sign-in only, with no self sign-up |
 | **Web** | Every portal frame is built against the API: W1 sign-in; buyer B1 dashboard, B10 find produce, requirements + B3 post form with live supply forecast, B2 matching & pooling, B11 orders (receipt, partial acceptance, disputes), B4 quotes & sign-and-book, B9 agreement, B5 shipment tracking, B12 market prices; FPO P1–P2; logistics L1–L2; operations O1–O2 |
 | **Mobile** | Every farmer-app frame is built (S1–S3 splash, A1–A6 onboarding, F1–F13). Accept, decline, counter-offer, shared-truck approval, register harvest, add farm, price alerts, alert preferences and notifications all write to the API. Screens support pull-to-refresh and show loading, error and empty states |
 
@@ -365,7 +392,7 @@ Seeders are safe to re-run.
 ## Checks
 
 ```bash
-# API: 108 tests. The 11 in tests/Feature/Database need Postgres (khetsetu_test on :5433) and skip otherwise.
+# API: 112 tests. The 11 in tests/Feature/Database need Postgres (khetsetu_test on :5433) and skip otherwise.
 cd apps/api && php artisan test
 
 # One-time setup for the Postgres test database
